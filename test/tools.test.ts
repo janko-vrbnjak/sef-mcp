@@ -26,7 +26,7 @@ function setup(env: Record<string, string> = {}) {
   const dataDir = mkdtempSync(join(tmpdir(), "sef-tools-"));
   const cfg = loadRuntimeConfig({ SEF_MCP_DATA_DIR: dataDir, SEF_API_KEY: "test-key-123456", ...env });
   const calls: Array<{ url: string; init: RequestInit }> = [];
-  const client = new SefClient({ env: cfg.env, apiKey: cfg.apiKey!, fetchImpl: fakeFetch(calls) });
+  const client = new SefClient({ env: cfg.env, apiKey: cfg.apiKey!, fetchImpl: fakeFetch(calls), minIntervalMs: 0 });
   const fixedNow = () => new Date("2026-11-02T10:00:00Z");
   return { tools: new SefTools(cfg, profile, client, fixedNow), calls, dataDir };
 }
@@ -200,7 +200,7 @@ test("a rejected draft can be sent again (rejections do not count as sent)", asy
       ? new Response('{"ErrorCode":"RS-R-005"}', { status: 400 })
       : new Response(JSON.stringify({ InvoiceId: 1, SalesInvoiceId: 42 }), { status: 200 });
   }) as typeof fetch;
-  const tools = new SefTools(cfg, profile, new SefClient({ env: "demo", apiKey: "test-key-123456", fetchImpl }), () => new Date("2026-11-02T10:00:00Z"));
+  const tools = new SefTools(cfg, profile, new SefClient({ env: "demo", apiKey: "test-key-123456", fetchImpl, minIntervalMs: 0 }), () => new Date("2026-11-02T10:00:00Z"));
   const d = tools.draftInvoice(args);
   await assert.rejects(tools.sendInvoice(d.draftId, d.approvalCode, { executeValidation: true }), /HTTP 400/);
   const r = await tools.sendInvoice(d.draftId, d.approvalCode);

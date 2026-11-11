@@ -59,6 +59,12 @@ export interface SefClientOptions {
   env: SefEnvironment;
   apiKey: string;
   timeoutMs?: number;
+  /** Minimum gap between requests. SEF answers HTTP 429 above 3 requests per second (observed 12.11.2026). */
+  minIntervalMs?: number;
+  /** Wait before retrying a read that got HTTP 429. */
+  retryDelayMs?: number;
+  /** Injected in tests. */
+  sleep?: (ms: number) => Promise<void>;
   fetchImpl?: typeof fetch;
 }
 
@@ -67,12 +73,19 @@ export class SefClient {
   private readonly apiKey: string;
   private readonly timeoutMs: number;
   private readonly fetchImpl: typeof fetch;
+  private readonly minIntervalMs: number;
+  private readonly retryDelayMs: number;
+  private readonly sleep: (ms: number) => Promise<void>;
+  private nextSlot = 0;
 
   constructor(opts: SefClientOptions) {
     if (!opts.apiKey) throw new Error("SEF_API_KEY is not set");
     this.base = SEF_BASE_URLS[opts.env];
     this.apiKey = opts.apiKey;
     this.timeoutMs = opts.timeoutMs ?? 30000;
+    this.minIntervalMs = opts.minIntervalMs ?? 400;
+    this.retryDelayMs = opts.retryDelayMs ?? 1100;
+    this.sleep = opts.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.fetchImpl = opts.fetchImpl ?? fetch;
   }
 
@@ -86,8 +99,36 @@ export class SefClient {
     path: string,
     query: Record<string, string | undefined> = {},
     body?: { contentType: string; data: string },
-    accept = "application/json"
+    accept = "application/json",
+    retryOn429 = false
   ): Promise<string> {
+    const attempts = retryOn429 ? 3 : 1;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.fetchOnce(method, path, query, body, accept);
+      } catch (err) {
+        if (!(err instanceof SefApiError) || err.status !== 429 || attempt >= attempts) throw err;
+        await this.sleep(this.retryDelayMs * attempt);
+      }
+    }
+  }
+
+  /** Spaces requests so a burst (month-by-month lists, status + XML) stays under SEF's rate limit. */
+  private async throttle(): Promise<void> {
+    const now = Date.now();
+    const wait = this.nextSlot - now;
+    this.nextSlot = Math.max(now, this.nextSlot) + this.minIntervalMs;
+    if (wait > 0) await this.sleep(wait);
+  }
+
+  private async fetchOnce(
+    method: "GET" | "POST",
+    path: string,
+    query: Record<string, string | undefined>,
+    body: { contentType: string; data: string } | undefined,
+    accept: string
+  ): Promise<string> {
+    await this.throttle();
     const url = new URL(path, this.base);
     for (const [k, v] of Object.entries(query)) if (v !== undefined) url.searchParams.set(k, v);
     if (url.origin !== new URL(this.base).origin) throw new Error("Refusing request to non-SEF host");
@@ -124,7 +165,9 @@ export class SefClient {
     query: Record<string, string | undefined> = {},
     body?: { contentType: string; data: string }
   ): Promise<unknown> {
-    const text = await this.fetchText(method, path, query, body);
+    // Only reads are retried after HTTP 429; writes (send, cancel, storno) never are.
+    const isRead = method === "GET" || path.endsWith("/ids");
+    const text = await this.fetchText(method, path, query, body, "application/json", isRead);
     if (!text) return null;
     try {
       return JSON.parse(text);
@@ -135,7 +178,7 @@ export class SefClient {
 
   /** Downloads a UBL document (FileStream per API spec). Returns the XML text, unwrapping a JSON string if SEF sends one. */
   private async requestXml(path: string, invoiceId: number): Promise<string> {
-    const text = await this.fetchText("GET", path, { invoiceId: String(invoiceId) }, undefined, "application/xml, text/xml, */*");
+    const text = await this.fetchText("GET", path, { invoiceId: String(invoiceId) }, undefined, "application/xml, text/xml, */*", true);
     if (text.length > MAX_XML_BYTES) throw new Error(`SEF document too large (${text.length} bytes, limit ${MAX_XML_BYTES})`);
     let xml = text.replace(/^\uFEFF/, "").trim();
     if (xml.startsWith('"')) {

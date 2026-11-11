@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](http
 
 ## [Unreleased]
 
+### Fixed
+
+- Lists by period were incomplete for ranges longer than a month: SEF silently cuts them to about the last month (production, 12.11.2026). `sef_list_invoice_ids` and `sef_list_purchase_invoice_ids` now query one calendar month at a time and merge the ids; the result adds `count` and `windows`. Dates without a time are accepted (whole day). Functional-spec Q11.
+- `sef_get_purchase_invoice` and `sef_get_invoice` returned the whole invoice PDF (`envelopeHeader.DocumentPdf`, ~90 KB) in base64, so clients cut the answer and showed only the status. Base64 values in the envelope header are now replaced by a size note.
+- HTTP 429 (SEF allows 3 requests per second): requests are spaced 400 ms apart; reads are retried after a 429, writes never.
+
 ### Added
 
 - Purchase (incoming) invoices, read only: `sef_list_purchase_invoice_ids` (status + period), `sef_get_purchase_invoice` (SEF status + UBL summary), `sef_get_purchase_invoice_xml` (summary with lines, VAT subtotals, attachment list; XML on request with base64 removed). No accept/reject.

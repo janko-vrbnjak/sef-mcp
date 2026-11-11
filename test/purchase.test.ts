@@ -24,6 +24,7 @@ const vatInvoice = `<?xml version="1.0" encoding="utf-8"?>
     <env:SalesInvoiceId>9001</env:SalesInvoiceId>
     <env:PurchaseInvoiceId>9002</env:PurchaseInvoiceId>
     <env:DocumentId>abc-123</env:DocumentId>
+    <env:DocumentPdf>${"JVBERi0x".repeat(12000)}</env:DocumentPdf>
   </env:DocumentHeader>
   <env:DocumentBody>
     <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
@@ -86,7 +87,7 @@ function setup(routes: Record<string, () => Response>, env: Record<string, strin
     const route = routes[u.pathname];
     return route ? route() : new Response("not found", { status: 404 });
   }) as typeof fetch;
-  const client = new SefClient({ env: cfg.env, apiKey: API_KEY, fetchImpl });
+  const client = new SefClient({ env: cfg.env, apiKey: API_KEY, fetchImpl, minIntervalMs: 0, retryDelayMs: 0 });
   return { tools: new SefTools(cfg, profile, client), calls };
 }
 
@@ -167,7 +168,11 @@ test("stripBinaryContent removes attachment base64 and keeps the rest", () => {
 test("sef_list_purchase_invoice_ids calls purchase-invoice/ids with status and period", async () => {
   const { tools, calls } = setup({ "/api/publicApi/purchase-invoice/ids": json({ PurchaseInvoiceIds: [9002, 9003] }) });
   const r = await tools.listPurchaseInvoiceIds("New", "2026-11-01T00:00:00", "2026-11-30T23:59:59");
-  assert.deepEqual(r, { PurchaseInvoiceIds: [9002, 9003] });
+  assert.deepEqual(r, {
+    PurchaseInvoiceIds: [9002, 9003],
+    count: 2,
+    windows: [{ dateFrom: "2026-11-01T00:00:00", dateTo: "2026-11-30T23:59:59", count: 2 }],
+  });
   assert.equal(calls.length, 1);
   assert.equal(calls[0]!.init.method, "POST");
   assert.equal(calls[0]!.url.searchParams.get("Status"), "New");
@@ -248,4 +253,72 @@ test("purchase tools work in read-only mode and in prod without the write switch
     assert.equal(calls.length, 4);
     assert.ok(calls.every((c) => c.init.method === "GET" || c.url.pathname.endsWith("/ids")));
   }
+});
+
+test("the envelope's DocumentPdf is replaced by a size note, so a status call stays small", async () => {
+  const s = summarizeUbl(vatInvoice);
+  assert.equal(s.envelopeHeader?.DocumentPdf, "[base64 izostavljen, ~72000 B]");
+  assert.equal(s.envelopeHeader?.DocumentId, "abc-123");
+
+  const { tools } = setup({
+    "/api/publicApi/purchase-invoice": json({ InvoiceId: 9002, Status: "Seen" }),
+    "/api/publicApi/purchase-invoice/xml": xml(vatInvoice),
+  });
+  const out = JSON.stringify(await tools.getPurchaseInvoice(9002));
+  assert.doesNotMatch(out, /JVBERi0xJVBERi0x/);
+  assert.doesNotMatch(out, /QUJDQUJD/);
+  assert.ok(out.length < 8000, `response is ${out.length} characters`);
+});
+
+test("lists are queried month by month and merged without duplicates", async () => {
+  const byMonth: Record<string, number[]> = { "09": [1, 2], "10": [2, 3], "11": [4] };
+  const { tools, calls } = setup({
+    "/api/publicApi/purchase-invoice/ids": () => {
+      const from = calls[calls.length - 1]!.url.searchParams.get("dateFrom")!;
+      return new Response(JSON.stringify({ PurchaseInvoiceIds: byMonth[from.slice(5, 7)] ?? [] }), { status: 200 });
+    },
+  });
+  const r = await tools.listPurchaseInvoiceIds("Approved", "2026-09-15", "2026-11-12T23:59:59");
+  assert.deepEqual(r.PurchaseInvoiceIds, [1, 2, 3, 4]);
+  assert.equal(r.count, 4);
+  assert.deepEqual(
+    calls.map((c) => [c.url.searchParams.get("dateFrom"), c.url.searchParams.get("dateTo")]),
+    [
+      ["2026-09-15T00:00:00", "2026-09-30T23:59:59"],
+      ["2026-10-01T00:00:00", "2026-10-31T23:59:59"],
+      ["2026-11-01T00:00:00", "2026-11-12T23:59:59"],
+    ]
+  );
+  assert.ok(calls.every((c) => c.url.searchParams.get("Status") === "Approved"));
+});
+
+test("sales lists are split the same way", async () => {
+  const { tools, calls } = setup({ "/api/publicApi/sales-invoice/ids": json({ SalesInvoiceIds: [7] }) });
+  const r = await tools.listInvoiceIds("Approved", "2026-08-01T00:00:00", "2026-11-12T23:59:59");
+  assert.equal(calls.length, 4);
+  assert.deepEqual(r.SalesInvoiceIds, [7]);
+  assert.deepEqual(r.windows.map((w) => w.count), [1, 1, 1, 1]);
+});
+
+test("HTTP 429 is retried for reads, never for writes", async () => {
+  let n = 0;
+  const limited = () => (++n < 3 ? new Response("Rate of max 3 requests per second exceeded.", { status: 429 }) : json({ PurchaseInvoiceIds: [5] })());
+  const { tools, calls } = setup({ "/api/publicApi/purchase-invoice/ids": limited });
+  const r = await tools.listPurchaseInvoiceIds("New", "2026-11-01", "2026-11-12");
+  assert.deepEqual(r.PurchaseInvoiceIds, [5]);
+  assert.equal(calls.length, 3);
+
+  const w = setup({ "/api/publicApi/sales-invoice/cancel": () => new Response("slow down", { status: 429 }) });
+  await assert.rejects(w.tools.cancelInvoice(42, "Pogrešan iznos"), /HTTP 429/);
+  assert.equal(w.calls.length, 1);
+});
+
+test("requests are spaced under SEF's limit of 3 per second", async () => {
+  const waits: number[] = [];
+  const fetchImpl = (async () => new Response(JSON.stringify({ PurchaseInvoiceIds: [] }), { status: 200 })) as typeof fetch;
+  const client = new SefClient({ env: "demo", apiKey: API_KEY, fetchImpl, sleep: async (ms) => void waits.push(ms) });
+  for (let i = 0; i < 4; i++) await client.purchaseInvoiceIds("New", "2026-11-01T00:00:00", "2026-11-30T23:59:59");
+  assert.equal(waits.length, 3);
+  // Each later call is pushed to its own 400 ms slot (default minIntervalMs).
+  waits.forEach((ms, i) => assert.ok(ms > 400 * (i + 1) - 100 && ms <= 400 * (i + 1), `wait ${i}: ${ms}`));
 });

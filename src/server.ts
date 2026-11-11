@@ -196,11 +196,12 @@ export async function startServer(tools: SefTools): Promise<void> {
       title: "List sales invoice ids",
       description:
         "Lists SEF sales invoice ids by status within a date range. For New, Draft and Mistake the range filters " +
-        "by creation date; for all other statuses by sending date (SEF 3.15.0).",
+        "by creation date; for all other statuses by sending date (SEF 3.15.0). " +
+        "The period is queried one calendar month at a time and merged (SEF silently cuts longer ranges to about the last month); the result lists `windows` with a count per month. At most 24 months.",
       inputSchema: {
         status: z.string().describe("SEF status, e.g. New, Draft, Mistake, Sent, Approved, Rejected, Cancelled, Storno"),
-        dateFrom: z.string().describe("ISO date-time"),
-        dateTo: z.string().describe("ISO date-time"),
+        dateFrom: z.string().describe("ISO date or date-time, e.g. 2026-09-01 or 2026-09-01T00:00:00"),
+        dateTo: z.string().describe("ISO date or date-time; a date alone means the end of that day"),
       },
       annotations: readOnlyRemote,
     },
@@ -217,11 +218,11 @@ export async function startServer(tools: SefTools): Promise<void> {
       title: "List purchase invoice ids",
       description:
         "Lists SEF ids of purchase (incoming) invoices with the given status within a date range " +
-        "(POST purchase-invoice/ids). Use sef_get_purchase_invoice for details. " + purchaseReadNote,
+        "(POST purchase-invoice/ids). The period is queried one calendar month at a time and merged (SEF silently cuts longer ranges to about the last month); the result lists `windows` with a count per month. At most 24 months. Use sef_get_purchase_invoice for details. " + purchaseReadNote,
       inputSchema: {
         status: z.enum(PURCHASE_INVOICE_STATUSES).describe("New, Seen, ReNotified, Approved, Rejected or Storno"),
-        dateFrom: z.string().describe("ISO date-time, e.g. 2026-11-01T00:00:00"),
-        dateTo: z.string().describe("ISO date-time, e.g. 2026-11-30T23:59:59"),
+        dateFrom: z.string().describe("ISO date or date-time, e.g. 2026-09-01 or 2026-09-01T00:00:00"),
+        dateTo: z.string().describe("ISO date or date-time; a date alone means the end of that day"),
       },
       annotations: readOnlyRemote,
     },

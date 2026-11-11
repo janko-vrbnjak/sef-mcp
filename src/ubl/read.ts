@@ -227,7 +227,10 @@ export function summarizeUbl(xml: string): UblSummary {
     const header = findFirst(top, ["DocumentHeader"]);
     if (header) {
       envelopeHeader = {};
-      for (const c of header.children) if (!c.children.length && c.text.trim()) envelopeHeader[c.name] = c.text.trim();
+      for (const c of header.children) {
+        const v = c.text.trim();
+        if (!c.children.length && v) envelopeHeader[c.name] = isBinary(v) ? binaryNote(v) : v;
+      }
     }
   }
 
@@ -322,8 +325,17 @@ export function summarizeUbl(xml: string): UblSummary {
   };
 }
 
+/** Long base64 run (e.g. DocumentPdf in the SEF envelope header, ~90 KB). */
+function isBinary(v: string): boolean {
+  return v.length >= 200 && /^[A-Za-z0-9+/=\s]+$/.test(v);
+}
+
+function binaryNote(b64: string): string {
+  return `[base64 izostavljen, ~${Math.floor((b64.replace(/\s/g, "").length * 3) / 4)} B]`;
+}
+
 /** Replace long base64 runs (attachments, embedded PDFs) so the XML can be shown without megabytes of noise. */
 export function stripBinaryContent(xml: string, minLength = 1000): string {
   const re = new RegExp(`>([A-Za-z0-9+/=\\s]{${minLength},})<`, "g");
-  return xml.replace(re, (_, b64: string) => `>[base64 izostavljen, ~${Math.floor((b64.replace(/\s/g, "").length * 3) / 4)} B]<`);
+  return xml.replace(re, (_, b64: string) => `>${binaryNote(b64)}<`);
 }

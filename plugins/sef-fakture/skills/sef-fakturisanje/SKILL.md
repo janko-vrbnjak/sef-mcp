@@ -49,7 +49,7 @@ Speak Serbian (Latin script) unless the user writes in another language. Keep an
 
 ## Incoming invoices (ulazne fakture) — read only
 
-- "Ulazne fakture za novembar", "šta mi je stiglo", "nove fakture dobavljača" → `sef_list_purchase_invoice_ids` per status (start with `New`, then `Seen`, `ReNotified`, `Approved`, `Rejected`, `Storno` if the user wants all) with the period as ISO date-time, then `sef_get_purchase_invoice` for each id.
+- "Ulazne fakture za novembar", "šta mi je stiglo", "nove fakture dobavljača" → `sef_list_purchase_invoice_ids` per status (start with `New`, then `Seen`, `ReNotified`, `Approved`, `Rejected`, `Storno` if the user wants all) with the period as ISO dates (any length up to 24 months: the tool queries month by month and merges), then `sef_get_purchase_invoice` for each id, one after another (SEF allows 3 requests per second).
 - Present a small table: dobavljač (naziv + PIB) · broj · datum izdavanja · datum prometa · osnovica · PDV · za plaćanje · status (translated with `references/statusi.md`). Use the amounts exactly as returned; never recompute VAT. Mention any `warnings`.
 - `sef_get_purchase_invoice_xml` when the user wants lines, VAT by category, attachments or the XML itself (`includeXml: true`).
 - These tools never accept or reject an invoice. If the user wants to accept or reject, say it is done on the SEF portal for now. Do not tell the user an invoice is "unread" just because its status is `New` after you opened it: reading may change it to `Seen`.

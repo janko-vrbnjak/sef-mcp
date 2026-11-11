@@ -7,6 +7,7 @@ import { basename } from "node:path";
 import { z } from "zod";
 import { assertWriteAllowed, type RuntimeConfig } from "./env.js";
 import { findCustomer, TaxRuleSchema, type Profile } from "./profile.js";
+import { monthWindows } from "./period.js";
 import { resolveInside } from "./safety.js";
 import { SefClient, type PurchaseInvoiceStatus, type SendToCir } from "./sef/client.js";
 import { ProfileStore, type CompanyArgs, type CustomerArgs } from "./setup.js";
@@ -381,13 +382,46 @@ export class SefTools {
     return this.withSummary(c.getSalesInvoice(invoiceId), () => c.salesInvoiceXml(invoiceId), includeSummary);
   }
 
+  /**
+   * Queries one calendar month at a time and merges the ids (SEF silently cuts longer ranges, see src/period.ts).
+   * Requests run one after another; the client spaces them under SEF's rate limit.
+   */
+  private async listByMonth(
+    key: "SalesInvoiceIds" | "PurchaseInvoiceIds",
+    dateFrom: string,
+    dateTo: string,
+    call: (from: string, to: string) => Promise<unknown>
+  ) {
+    const windows = monthWindows(dateFrom, dateTo);
+    const ids: number[] = [];
+    const seen = new Set<number>();
+    const perWindow: Array<{ dateFrom: string; dateTo: string; count: number }> = [];
+    for (const w of windows) {
+      const res = await call(w.dateFrom, w.dateTo);
+      const list = res && typeof res === "object" ? (res as Record<string, unknown>)[key] : undefined;
+      if (!Array.isArray(list)) {
+        throw new Error(`Unexpected SEF response for ${w.dateFrom} – ${w.dateTo}: no ${key} list`);
+      }
+      perWindow.push({ ...w, count: list.length });
+      for (const id of list) {
+        if (typeof id === "number" && !seen.has(id)) {
+          seen.add(id);
+          ids.push(id);
+        }
+      }
+    }
+    return { [key]: ids, count: ids.length, windows: perWindow };
+  }
+
   listInvoiceIds(status: string, dateFrom: string, dateTo: string) {
-    return this.sef().salesInvoiceIds(status, dateFrom, dateTo);
+    return this.listByMonth("SalesInvoiceIds", dateFrom, dateTo, (f, t) => this.sef().salesInvoiceIds(status, f, t));
   }
 
   /** Purchase (incoming) invoices — read only. Accepting or rejecting is not implemented. */
   listPurchaseInvoiceIds(status: PurchaseInvoiceStatus, dateFrom: string, dateTo: string) {
-    return this.sef().purchaseInvoiceIds(status, dateFrom, dateTo);
+    return this.listByMonth("PurchaseInvoiceIds", dateFrom, dateTo, (f, t) =>
+      this.sef().purchaseInvoiceIds(status, f, t)
+    );
   }
 
   getPurchaseInvoice(invoiceId: number, includeSummary = true) {

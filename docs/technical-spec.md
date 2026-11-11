@@ -97,6 +97,12 @@ Schema changes bump `version` and ship a migration note in CHANGELOG.
 
 **UBL summary.** `src/ubl/read.ts` is a pure, dependency-free reader for UBL `Invoice` / `CreditNote`, bare or inside the SEF `DocumentEnvelope` (DTDs refused, only predefined and numeric entities decoded). `summary` carries number, type code, issue/due date, `deliveryDate` (datum prometa, BT-72), `vatPointDateCode` (BT-8: 3/35/432), period, supplier and buyer (name, PIB, MB, JBKJS, address), totals and VAT subtotals as strings exactly as in the XML (no arithmetic), references, payment, notes, up to 100 lines and the attachment list without content. The status endpoints carry no number or amount, so `sef_get_invoice` and `sef_get_purchase_invoice` download the UBL; if that fails, the status is still returned with `summary: null` and a warning. Downloads are capped at 30 MB.
 
+**Lists by period.** `sef_list_invoice_ids` and `sef_list_purchase_invoice_ids` query one calendar month at a time (`src/period.ts`) and merge the ids without duplicates; the result adds `count` and `windows` (period + count per month). Reason: on production (12.11.2026) a longer range was silently cut to about the last month before `dateTo` — 01.09.–31.10. returned exactly the October ids, the September ids appeared only with a September-only window. Not in the API spec (functional-spec Q11). Dates without a time cover the whole day; at most 24 months.
+
+**Rate limit.** SEF answers HTTP 429 "Rate of max 3 requests per second exceeded" (observed 12.11.2026). `SefClient` spaces all requests at least 400 ms apart and retries reads (GET and `/ids`) after a 429 up to two times (1.1 s, 2.2 s). Writes (send, cancel, storno) are never retried automatically.
+
+**Binary content.** The SEF envelope header carries the whole invoice PDF as base64 (`DocumentPdf`, ~90 KB). In `envelopeHeader`, any base64 value of 200+ characters is replaced by `[base64 izostavljen, ~N B]`, the same as attachments in `includeXml`; a status call stays a few KB.
+
 **Purchase invoices are read only.** No accept/reject tool exists. Whether reading a `New` purchase invoice through the API changes its status to `Seen` is open (functional-spec Q10); tool descriptions say so.
 
 Errors are returned as `isError: true` with a redacted message; the server never crashes on a tool error.
