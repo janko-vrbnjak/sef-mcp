@@ -98,6 +98,24 @@ function statusCodes(markdown: string): string[] {
   return [...out].sort();
 }
 
+const PURCHASE_HEADING = "## Ulazne fakture";
+const PURCHASE_STATUSES = ["Approved", "New", "ReNotified", "Rejected", "Seen", "Storno"];
+
+/** Sales part: everything before the purchase-invoice section. */
+function salesPart(markdown: string): string {
+  const i = markdown.indexOf(PURCHASE_HEADING);
+  return i < 0 ? markdown : markdown.slice(0, i);
+}
+
+/** Purchase part: from its heading to the next "## " heading. */
+function purchasePart(markdown: string): string {
+  const i = markdown.indexOf(PURCHASE_HEADING);
+  assert.ok(i >= 0, "missing purchase-invoice status section");
+  const rest = markdown.slice(i + PURCHASE_HEADING.length);
+  const next = rest.indexOf("\n## ");
+  return next < 0 ? rest : rest.slice(0, next);
+}
+
 function environmentLabel(rules: string): "DEMO" | "PRODUKCIJA" {
   const found = rules.match(/Okruženje sada: (?:\*\*)?(DEMO|PRODUKCIJA)/);
   assert.ok(found, "rules document does not name the environment");
@@ -277,8 +295,14 @@ test("status-resource actions match SEF rules and plugin references", async () =
   assertNoSecretLeak([served, plugin]);
 
   const expectedStatuses = Object.keys(STATUS_ACTION).sort();
-  assert.deepEqual(statusCodes(served), expectedStatuses);
-  assert.deepEqual(statusCodes(plugin), expectedStatuses);
+  assert.deepEqual(statusCodes(salesPart(served)), expectedStatuses);
+  assert.deepEqual(statusCodes(salesPart(plugin)), expectedStatuses);
+  for (const markdown of [served, plugin]) {
+    const purchase = purchasePart(markdown);
+    assert.deepEqual(statusCodes(purchase), PURCHASE_STATUSES);
+    // Purchase invoices are read only: no action tool may appear there.
+    assert.doesNotMatch(purchase, /sef_cancel_invoice|sef_storno_invoice/);
+  }
 
   for (const [status, action] of Object.entries(STATUS_ACTION)) {
     for (const markdown of [served, plugin]) {

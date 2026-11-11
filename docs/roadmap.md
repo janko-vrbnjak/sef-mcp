@@ -1,6 +1,6 @@
 # Roadmap
 
-Stanje: 06.11.2026, posle izdanja 0.4.0.
+Stanje: 11.11.2026, posle izdanja 0.4.0 (čitanje ulaznih faktura u kodu, neizdato).
 
 ## Izdato
 
@@ -16,13 +16,14 @@ Stanje: 06.11.2026, posle izdanja 0.4.0.
 | Verzija | Cilj | Uslov za završetak |
 |---|---|---|
 | **0.5** | Provera u stvarnoj upotrebi | ⏳ Prva prava faktura u produkciji preko konektora (novembar 2026, plan: posle demo testiranja do kraja novembra); ⏳ povratne informacije 2–3 korisnika van projekta, cilj samostalno podešavanje za < 30 min; ⏳ ispravljene najveće prepreke iz tih povratnih informacija; ⏳ Q8 i Q9 zatvorena ili jasno opisana |
+| **0.5** | Ulazne fakture — čitanje (izdvojeno iz „kasnije”) | ✅ u kodu (neizdato): `sef_list_purchase_invoice_ids`, `sef_get_purchase_invoice`, `sef_get_purchase_invoice_xml`; `sef_get_invoice` dobija broj i iznos iz `sales-invoice/xml`; ⏳ Q10 na prvoj pravoj ulaznoj fakturi |
 | **0.6** | Svakodnevna upotreba | Predlog sledećeg broja fakture; knjižno odobrenje (381); `RateProvider` za srednji kurs NBS (napomena na fakturi) |
 | **0.7** | Knjigovođe | Više firmi u jednoj instalaciji (profil + ključ po firmi, izbor firme u razgovoru) |
 | **1.0** | Stabilno javno izdanje | Stabilan profil v1, potpisani release, security review; npm paket sa provenance ako postoji potreba van ekstenzije |
 | kasnije | GPT (ChatGPT Business) | Prvo: skill koji pravi UBL XML za ručni uvoz u SEF portal (bez ključa). Hostovani konektor samo uz poseban bezbednosni dizajn — vidi ADR 0003 |
 | kasnije | Udaljeni konektor | HTTP transport + OAuth + skladište ključeva po korisniku, tek uz poseban bezbednosni dizajn |
-| kasnije | Ulazne fakture | Pregled, prihvatanje/odbijanje (`purchase-invoice`, `purchase-invoice/xml`, `purchase-invoice/changes`) |
-| kasnije | Arhiva | Preuzimanje XML-a, potpisa i PDF-a istorije statusa poslatih faktura (`sales-invoice/xml`, `sales-invoice/signature`, `sales-invoice/status-history/pdf` — SEF 4.0.0) u lokalnu arhivu; praćenje promena (`sales-invoice/changes`) |
+| kasnije | Ulazne fakture — izmene | Prihvatanje/odbijanje, praćenje promena (`purchase-invoice/changes`); čitanje je u 0.5 |
+| kasnije | Arhiva | `sales-invoice/xml` se već čita za sažetak u `sef_get_invoice` (0.5); ostaje: preuzimanje XML-a, potpisa i PDF-a istorije statusa poslatih faktura (`sales-invoice/xml`, `sales-invoice/signature`, `sales-invoice/status-history/pdf` — SEF 4.0.0) u lokalnu arhivu; praćenje promena (`sales-invoice/changes`) |
 
 ## Distribucija i vidljivost
 

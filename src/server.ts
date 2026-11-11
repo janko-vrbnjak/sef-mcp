@@ -10,6 +10,7 @@ import { z } from "zod";
 import { errorsMarkdown, rulesMarkdown, statusesMarkdown } from "./content.js";
 import { cancelOrStornoPrompt, invoiceStatusPrompt, monthlyInvoicePrompt, setupPrompt } from "./prompts.js";
 import { redact } from "./safety.js";
+import { PURCHASE_INVOICE_STATUSES, type PurchaseInvoiceStatus } from "./sef/client.js";
 import { explainSefError } from "./sef/errors.js";
 import { CompanyInput, CustomerInput, type CompanyArgs, type CustomerArgs } from "./setup.js";
 import { DraftInvoiceInput, type DraftInvoiceArgs, SefTools } from "./tools.js";
@@ -177,11 +178,16 @@ export async function startServer(tools: SefTools): Promise<void> {
     "sef_get_invoice",
     {
       title: "Get sales invoice from SEF",
-      description: "Returns a sales invoice and its status from SEF by SEF invoiceId.",
-      inputSchema: { invoiceId: z.number().int().positive() },
+      description:
+        "Returns a sales invoice's SEF status record by SEF invoiceId, plus `summary` read from its UBL " +
+        "(sales-invoice/xml): number, buyer, datum prometa, totals and VAT. Pass includeSummary=false for the status only.",
+      inputSchema: {
+        invoiceId: z.number().int().positive(),
+        includeSummary: z.boolean().optional().describe("Default true: also download the UBL and summarise it."),
+      },
       annotations: readOnlyRemote,
     },
-    wrap((a: { invoiceId: number }) => tools.getInvoice(a.invoiceId))
+    wrap((a: { invoiceId: number; includeSummary?: boolean }) => tools.getInvoice(a.invoiceId, a.includeSummary ?? true))
   );
 
   server.registerTool(
@@ -199,6 +205,63 @@ export async function startServer(tools: SefTools): Promise<void> {
       annotations: readOnlyRemote,
     },
     wrap((a: { status: string; dateFrom: string; dateTo: string }) => tools.listInvoiceIds(a.status, a.dateFrom, a.dateTo))
+  );
+
+  // Purchase (incoming) invoices: read only. Accept/reject is not implemented (roadmap).
+  const purchaseReadNote =
+    "Read only: never accepts or rejects. Opening a New invoice may mark it Seen on SEF (to be confirmed, functional-spec Q10).";
+
+  server.registerTool(
+    "sef_list_purchase_invoice_ids",
+    {
+      title: "List purchase invoice ids",
+      description:
+        "Lists SEF ids of purchase (incoming) invoices with the given status within a date range " +
+        "(POST purchase-invoice/ids). Use sef_get_purchase_invoice for details. " + purchaseReadNote,
+      inputSchema: {
+        status: z.enum(PURCHASE_INVOICE_STATUSES).describe("New, Seen, ReNotified, Approved, Rejected or Storno"),
+        dateFrom: z.string().describe("ISO date-time, e.g. 2026-11-01T00:00:00"),
+        dateTo: z.string().describe("ISO date-time, e.g. 2026-11-30T23:59:59"),
+      },
+      annotations: readOnlyRemote,
+    },
+    wrap((a: { status: PurchaseInvoiceStatus; dateFrom: string; dateTo: string }) =>
+      tools.listPurchaseInvoiceIds(a.status, a.dateFrom, a.dateTo)
+    )
+  );
+
+  server.registerTool(
+    "sef_get_purchase_invoice",
+    {
+      title: "Get purchase invoice from SEF",
+      description:
+        "Returns a purchase (incoming) invoice's SEF status record by SEF invoiceId, plus `summary` read from its UBL: " +
+        "supplier (name, PIB, MB), number, dates incl. datum prometa, totals and VAT by category. " +
+        "Pass includeSummary=false for the status only. " + purchaseReadNote,
+      inputSchema: {
+        invoiceId: z.number().int().positive(),
+        includeSummary: z.boolean().optional().describe("Default true: also download the UBL and summarise it."),
+      },
+      annotations: readOnlyRemote,
+    },
+    wrap((a: { invoiceId: number; includeSummary?: boolean }) => tools.getPurchaseInvoice(a.invoiceId, a.includeSummary ?? true))
+  );
+
+  server.registerTool(
+    "sef_get_purchase_invoice_xml",
+    {
+      title: "Read purchase invoice UBL",
+      description:
+        "Downloads a purchase invoice's UBL (purchase-invoice/xml) and returns a structured summary: supplier, buyer, " +
+        "number, issue/due date, datum prometa and VAT date code, totals, VAT subtotals, lines, references and attachment " +
+        "list. includeXml=true also returns the XML with attachment base64 removed. " + purchaseReadNote,
+      inputSchema: {
+        invoiceId: z.number().int().positive(),
+        includeXml: z.boolean().optional().describe("Default false. true adds the XML (attachments replaced by a size note)."),
+      },
+      annotations: readOnlyRemote,
+    },
+    wrap((a: { invoiceId: number; includeXml?: boolean }) => tools.getPurchaseInvoiceXml(a.invoiceId, a.includeXml ?? false))
   );
 
   server.registerTool(

@@ -8,11 +8,12 @@ import { z } from "zod";
 import { assertWriteAllowed, type RuntimeConfig } from "./env.js";
 import { findCustomer, TaxRuleSchema, type Profile } from "./profile.js";
 import { resolveInside } from "./safety.js";
-import { SefClient, type SendToCir } from "./sef/client.js";
+import { SefClient, type PurchaseInvoiceStatus, type SendToCir } from "./sef/client.js";
 import { ProfileStore, type CompanyArgs, type CustomerArgs } from "./setup.js";
 import { requestIdFromHash, sha256, Store } from "./store.js";
 import { SERVER_VERSION } from "./version.js";
 import { buildInvoiceXml, type UblAttachment, type UblLine } from "./ubl/build.js";
+import { stripBinaryContent, summarizeUbl, type UblSummary } from "./ubl/read.js";
 
 const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
 const decimalStr = z.string().regex(/^\d+(\.\d+)?$/, "decimal string with a dot, e.g. \"12.50\"");
@@ -346,12 +347,57 @@ export class SefTools {
     }
   }
 
-  getInvoice(invoiceId: number) {
-    return this.sef().getSalesInvoice(invoiceId);
+  /**
+   * SEF status record plus a summary (number, parties, amounts, VAT, datum prometa) read from the invoice's UBL,
+   * because the status endpoint itself carries no number or amount. If the XML cannot be read, the status is
+   * still returned with a warning.
+   */
+  private async withSummary(statusCall: Promise<unknown>, xmlCall: () => Promise<string>, includeSummary: boolean) {
+    const sef = await statusCall;
+    const base = sef && typeof sef === "object" && !Array.isArray(sef) ? (sef as Record<string, unknown>) : { sef };
+    if (!includeSummary) return base;
+    try {
+      return { ...base, summary: summarizeUbl(await xmlCall()) };
+    } catch (err) {
+      return { ...base, summary: null, warnings: [`UBL nije pročitan, prikazan je samo status: ${(err as Error).message}`] };
+    }
+  }
+
+  private async xmlResult(direction: "sales" | "purchase", invoiceId: number, xmlCall: () => Promise<string>, includeXml: boolean) {
+    const xml = await xmlCall();
+    const summary: UblSummary = summarizeUbl(xml);
+    return {
+      direction,
+      invoiceId,
+      environment: this.cfg.env,
+      summary,
+      xmlBytes: Buffer.byteLength(xml, "utf8"),
+      ...(includeXml ? { xml: stripBinaryContent(xml) } : {}),
+    };
+  }
+
+  getInvoice(invoiceId: number, includeSummary = true) {
+    const c = this.sef();
+    return this.withSummary(c.getSalesInvoice(invoiceId), () => c.salesInvoiceXml(invoiceId), includeSummary);
   }
 
   listInvoiceIds(status: string, dateFrom: string, dateTo: string) {
     return this.sef().salesInvoiceIds(status, dateFrom, dateTo);
+  }
+
+  /** Purchase (incoming) invoices — read only. Accepting or rejecting is not implemented. */
+  listPurchaseInvoiceIds(status: PurchaseInvoiceStatus, dateFrom: string, dateTo: string) {
+    return this.sef().purchaseInvoiceIds(status, dateFrom, dateTo);
+  }
+
+  getPurchaseInvoice(invoiceId: number, includeSummary = true) {
+    const c = this.sef();
+    return this.withSummary(c.getPurchaseInvoice(invoiceId), () => c.purchaseInvoiceXml(invoiceId), includeSummary);
+  }
+
+  getPurchaseInvoiceXml(invoiceId: number, includeXml = false) {
+    const c = this.sef();
+    return this.xmlResult("purchase", invoiceId, () => c.purchaseInvoiceXml(invoiceId), includeXml);
   }
 
   async cancelInvoice(invoiceId: number, comment: string) {

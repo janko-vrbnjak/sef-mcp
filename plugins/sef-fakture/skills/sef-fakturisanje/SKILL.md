@@ -40,12 +40,20 @@ Speak Serbian (Latin script) unless the user writes in another language. Keep an
 
 ## Status, cancel, storno
 
-- "Status" → `sef_get_invoice` (needs the SEF invoice id) or `sef_list_invoice_ids` for a period; translate the status with `references/statusi.md`.
+- "Status" → `sef_get_invoice` (needs the SEF invoice id; its `summary` gives number, buyer and amount) or `sef_list_invoice_ids` for a period; translate the status with `references/statusi.md`.
 - "Poništi / otkaži / storniraj" → first `sef_get_invoice`, then:
   - Draft / New / Mistake (greška pri slanju) → `sef_cancel_invoice`
   - Sent / Approved / Rejected → `sef_storno_invoice`
   - Cancelled / Storno → nothing to do; say so.
   Explain what will happen, ask for explicit approval, then call the tool with a short reason ("Pogrešan iznos"). For public-sector buyers mention the CRF effect described in `references/statusi.md`.
+
+## Incoming invoices (ulazne fakture) — read only
+
+- "Ulazne fakture za novembar", "šta mi je stiglo", "nove fakture dobavljača" → `sef_list_purchase_invoice_ids` per status (start with `New`, then `Seen`, `ReNotified`, `Approved`, `Rejected`, `Storno` if the user wants all) with the period as ISO date-time, then `sef_get_purchase_invoice` for each id.
+- Present a small table: dobavljač (naziv + PIB) · broj · datum izdavanja · datum prometa · osnovica · PDV · za plaćanje · status (translated with `references/statusi.md`). Use the amounts exactly as returned; never recompute VAT. Mention any `warnings`.
+- `sef_get_purchase_invoice_xml` when the user wants lines, VAT by category, attachments or the XML itself (`includeXml: true`).
+- These tools never accept or reject an invoice. If the user wants to accept or reject, say it is done on the SEF portal for now. Do not tell the user an invoice is "unread" just because its status is `New` after you opened it: reading may change it to `Seen`.
+- If these tools are missing, the extension is older than the version that added them: give the update link from the version check above.
 
 ## When SEF returns an error
 

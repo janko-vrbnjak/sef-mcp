@@ -89,8 +89,11 @@
     { "name": "sef_draft_invoice", "description": "Pravi nacrt fakture lokalno; ništa se ne šalje." },
     { "name": "sef_get_draft", "description": "Prikazuje sačuvani nacrt." },
     { "name": "sef_send_invoice", "description": "Šalje odobreni nacrt na SEF." },
-    { "name": "sef_get_invoice", "description": "Status fakture na SEF-u." },
+    { "name": "sef_get_invoice", "description": "Status, broj i iznos izlazne fakture na SEF-u." },
     { "name": "sef_list_invoice_ids", "description": "Lista poslatih faktura po statusu i periodu." },
+    { "name": "sef_list_purchase_invoice_ids", "description": "Lista ulaznih faktura po statusu i periodu (samo čitanje)." },
+    { "name": "sef_get_purchase_invoice", "description": "Status i osnovni podaci ulazne fakture: dobavljač, iznos, PDV, datum prometa." },
+    { "name": "sef_get_purchase_invoice_xml", "description": "UBL ulazne fakture sa stavkama, PDV-om i prilozima (samo čitanje)." },
     { "name": "sef_cancel_invoice", "description": "Otkazuje fakturu koju kupac još nije dobio." },
     { "name": "sef_storno_invoice", "description": "Stornira poslatu, prihvaćenu ili odbijenu fakturu." }
   ],

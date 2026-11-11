@@ -4,6 +4,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](http
 
 ## [Unreleased]
 
+### Added
+
+- Purchase (incoming) invoices, read only: `sef_list_purchase_invoice_ids` (status + period), `sef_get_purchase_invoice` (SEF status + UBL summary), `sef_get_purchase_invoice_xml` (summary with lines, VAT subtotals, attachment list; XML on request with base64 removed). No accept/reject.
+- `src/ubl/read.ts`: pure, dependency-free UBL reader and summary (Invoice/CreditNote, bare or in the SEF envelope; DTDs refused; amounts kept as strings).
+- Status resource and plugin reference list purchase invoice statuses; `sef-fakturisanje` skill has an "Incoming invoices" section.
+- functional-spec Q10: does reading a `New` purchase invoice mark it `Seen`, and does `/xml` return the envelope.
+
+### Changed
+
+- `sef_get_invoice` also returns `summary` (number, buyer, datum prometa, totals, VAT) from `sales-invoice/xml`; `includeSummary=false` restores the status-only call. If the XML fails, the status is still returned with a warning.
+- `SefClient`: shared `fetchText`; XML downloads are not truncated (capped at 30 MB) and are sent with `Accept: application/xml, text/xml, */*`.
+
 ## [0.4.0] — 2026-11-06
 
 ### Added

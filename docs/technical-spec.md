@@ -85,12 +85,19 @@ Schema changes bump `version` and ship a migration note in CHANGELOG.
 | `sef_draft_invoice`              | see `DraftInvoiceInput`                                          | draftId, approvalCode, totals, warnings, xmlFile                 | local write only                               |
 | `sef_get_draft`                  | draftId, includeXml?                                             | draft (+xml)                                                     | readOnly                                       |
 | `sef_send_invoice`               | draftId, approvalCode(8), executeValidation? (default **false**) | SEF ids, or `alreadySent`                                        | **destructive**, idempotent                    |
-| `sef_get_invoice`                | invoiceId                                                        | SEF invoice                                                      | readOnly, openWorld                            |
+| `sef_get_invoice`                | invoiceId, includeSummary? (default true)                        | SEF status record + `summary` from `sales-invoice/xml`           | readOnly, openWorld                            |
 | `sef_list_invoice_ids`           | status, dateFrom, dateTo                                         | ids                                                              | readOnly, openWorld                            |
+| `sef_list_purchase_invoice_ids`  | status (New/Seen/ReNotified/Approved/Rejected/Storno), dateFrom, dateTo | `PurchaseInvoiceIds`                                      | readOnly, openWorld                            |
+| `sef_get_purchase_invoice`       | invoiceId, includeSummary? (default true)                        | SEF status record + `summary` from `purchase-invoice/xml`        | readOnly, openWorld                            |
+| `sef_get_purchase_invoice_xml`   | invoiceId, includeXml? (default false)                           | `summary`, `xmlBytes`, optional XML with base64 removed          | readOnly, openWorld                            |
 | `sef_cancel_invoice`             | invoiceId, comment                                               | SEF response                                                     | **destructive** (Draft/New/Sending error only) |
 | `sef_storno_invoice`             | invoiceId, comment, stornoNumber?                                | SEF response                                                     | **destructive** (Sent/Accepted/Rejected only)  |
 
 `sef_send_invoice` defaults to `executeValidation=false`, matching the SEF portal (SEF support 05.11.2026: the validation option is not in operation yet). `true` only on an explicit request, with a warning. A draft already sent successfully (audit log) is not uploaded again: `alreadySent: true` plus the earlier SEF response.
+
+**UBL summary.** `src/ubl/read.ts` is a pure, dependency-free reader for UBL `Invoice` / `CreditNote`, bare or inside the SEF `DocumentEnvelope` (DTDs refused, only predefined and numeric entities decoded). `summary` carries number, type code, issue/due date, `deliveryDate` (datum prometa, BT-72), `vatPointDateCode` (BT-8: 3/35/432), period, supplier and buyer (name, PIB, MB, JBKJS, address), totals and VAT subtotals as strings exactly as in the XML (no arithmetic), references, payment, notes, up to 100 lines and the attachment list without content. The status endpoints carry no number or amount, so `sef_get_invoice` and `sef_get_purchase_invoice` download the UBL; if that fails, the status is still returned with `summary: null` and a warning. Downloads are capped at 30 MB.
+
+**Purchase invoices are read only.** No accept/reject tool exists. Whether reading a `New` purchase invoice through the API changes its status to `Seen` is open (functional-spec Q10); tool descriptions say so.
 
 Errors are returned as `isError: true` with a redacted message; the server never crashes on a tool error.
 
@@ -126,7 +133,11 @@ Source: API spec 31.07.2026 (see §0).
 | Cancel     | `POST /api/publicApi/sales-invoice/cancel`                                    | JSON `{invoiceId, cancelComments}`; only status Draft, New, Sending error              |
 | Storno     | `POST /api/publicApi/sales-invoice/storno`                                    | JSON `{invoiceId, stornoNumber?, stornoComment}`; only status Sent, Accepted, Rejected |
 | IDs        | `POST /api/publicApi/sales-invoice/ids?Status&dateFrom&dateTo`                |                                                                                        |
+| Sales XML  | `GET /api/publicApi/sales-invoice/xml?invoiceId`                              | FileStream, UBL; used for the `sef_get_invoice` summary                                |
 | Changes    | `POST /api/publicApi/sales-invoice/changes?date`                              | past dates only; kept 1 month (roadmap)                                                |
+| Purchase   | `GET /api/publicApi/purchase-invoice?invoiceId`                               | `SimplePurchaseInvoiceDto` (Status, InvoiceId, …); no number or amount                 |
+| Purch. IDs | `POST /api/publicApi/purchase-invoice/ids?Status&dateFrom&dateTo`             | `{PurchaseInvoiceIds: [...]}`; table spells `Status`, the curl example `status`        |
+| Purch. XML | `GET /api/publicApi/purchase-invoice/xml?invoiceId`                           | FileStream, UBL; content type and envelope not stated in the spec — reader accepts both |
 | Exemptions | `GET /api/publicApi/sales-invoice/getValueAddedTaxExemptionReasonList`        | used by `ping`                                                                         |
 | Units      | `GET /api/publicApi/get-unit-measures`                                        |                                                                                        |
 

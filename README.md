@@ -34,9 +34,14 @@ Ostatak ove stranice je za tehničke korisnike i developere.
 | `sef_draft_invoice`                        | Pravi UBL fakturu lokalno, vraća iznose i `approvalCode`                                                 | samo lokalno  |
 | `sef_get_draft`                            | Čita nacrt (opciono sa XML-om)                                                                           | ne            |
 | `sef_send_invoice`                         | Šalje **odobren** nacrt na SEF (bez SEF validacije, kao portal — ta opcija na SEF-u još nije u funkciji) | **da**        |
-| `sef_get_invoice` / `sef_list_invoice_ids` | Status i pregled poslatih faktura                                                                        | ne            |
+| `sef_get_invoice` / `sef_list_invoice_ids` | Status i pregled poslatih faktura; `sef_get_invoice` dodaje broj, kupca i iznos iz UBL-a                 | ne            |
+| `sef_list_purchase_invoice_ids`            | Ulazne fakture po statusu i periodu                                                                      | ne            |
+| `sef_get_purchase_invoice`                 | Status ulazne fakture + dobavljač, broj, datum prometa, iznos i PDV                                      | ne\*          |
+| `sef_get_purchase_invoice_xml`             | UBL ulazne fakture: stavke, PDV po kategorijama, prilozi (XML na zahtev, bez base64)                     | ne\*          |
 | `sef_cancel_invoice`                       | Otkazuje fakturu u statusu Nacrt / Nova / Greška pri slanju                                              | **da**        |
 | `sef_storno_invoice`                       | Stornira fakturu u statusu Poslata / Prihvaćena / Odbijena                                               | **da**        |
+
+\* Ulazne fakture se samo čitaju; prihvatanje i odbijanje ostaje na SEF portalu. Otvaranje nove ulazne fakture možda menja njen status u „Pregledana” na SEF-u (proverava se, Q10).
 
 Pored alata, postoje i **gotovi upiti** (`mesecna-faktura`, `podesavanje-firme`, `status-fakture`, `storno-ili-otkazivanje`) i **referentne dokumente** (`sef-mcp://docs/greske`, `…/statusi`, `…/pravila`) koji se prave iz istih podataka koje server koristi.
 

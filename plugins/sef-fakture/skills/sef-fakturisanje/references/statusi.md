@@ -17,6 +17,19 @@ Izvor: SEF API specifikacija 31.07.2026 (otkazivanje samo za Nacrt / Nova / Gre�
 
 Pretraga po periodu (`sef_list_invoice_ids`): za New, Draft i Mistake period se računa po datumu kreiranja, za ostale po datumu slanja (SEF 3.15.0).
 
+## Ulazne fakture (samo čitanje)
+
+| Status (API) | Na srpskom        |
+| ------------ | ----------------- |
+| `New`        | Nova              |
+| `Seen`       | Pregledana        |
+| `ReNotified` | Ponovo obaveštena |
+| `Approved`   | Prihvaćena        |
+| `Rejected`   | Odbijena          |
+| `Storno`     | Stornirana        |
+
+sef-mcp ulazne fakture samo čita (`sef_list_purchase_invoice_ids`, `sef_get_purchase_invoice`, `sef_get_purchase_invoice_xml`); prihvatanje i odbijanje se radi na SEF portalu. Izvor: SEF API specifikacija (polje `Status` ulaznog dokumenta).
+
 ## Javni sektor (CRF)
 
 Kod kupaca iz javnog sektora faktura se šalje i u Centralni registar faktura (CRF). Od SEF 4.2.0:

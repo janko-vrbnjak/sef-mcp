@@ -47,6 +47,15 @@ export function errorsMarkdown(): string {
   ].join("\n");
 }
 
+const PURCHASE_STATUSES_SR: Array<[string, string]> = [
+  ["New", "Nova"],
+  ["Seen", "Pregledana"],
+  ["ReNotified", "Ponovo obaveštena"],
+  ["Approved", "Prihvaćena"],
+  ["Rejected", "Odbijena"],
+  ["Storno", "Stornirana"],
+];
+
 export function statusesMarkdown(): string {
   return [
     "# Statusi izlaznih faktura na SEF-u",
@@ -58,6 +67,14 @@ export function statusesMarkdown(): string {
     "Prihvaćena faktura se u dokumentaciji SEF-a navodi i kao `Accepted`; tretirati je isto kao `Approved`.",
     "",
     "Pretraga po periodu (`sef_list_invoice_ids`): za New, Draft i Mistake period se računa po datumu kreiranja, za ostale po datumu slanja (SEF 3.15.0).",
+    "",
+    "## Ulazne fakture (samo čitanje)",
+    "",
+    "| Status (API) | Na srpskom |",
+    "|---|---|",
+    ...PURCHASE_STATUSES_SR.map(([status, sr]) => `| \`${status}\` | ${sr} |`),
+    "",
+    "sef-mcp ulazne fakture samo čita (`sef_list_purchase_invoice_ids`, `sef_get_purchase_invoice`, `sef_get_purchase_invoice_xml`); prihvatanje i odbijanje se radi na SEF portalu.",
     "",
     "Javni sektor (SEF 4.2.0): kada kupac odbije fakturu, obaveza u CRF-u prelazi u „Odbijena“ ako je bila „Aktivna“; ako kupac kasnije prihvati fakturu, SEF traži ponovnu aktivaciju.",
     "",
