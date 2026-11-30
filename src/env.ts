@@ -16,6 +16,8 @@ export interface RuntimeConfig {
   profilePath: string;
   dataDir: string;
   attachmentsDir: string | undefined;
+  /** Default attachments folder before 0.5.0 (<dataDir>/prilozi); only set when no folder is configured. */
+  legacyAttachmentsDir?: string;
   readOnly: boolean;
   allowProdWrite: boolean;
   maxAttachmentBytes: number;
@@ -84,8 +86,10 @@ export function loadRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
     // One data dir may serve both environments: every audit entry records its env, and the
     // duplicate-number check filters by it.
     dataDir,
-    // Attachments are always confined to one folder; without a setting it is <dataDir>/prilozi.
-    attachmentsDir: attachmentsSetting ? resolve(attachmentsSetting) : join(dataDir, "prilozi"),
+    // Attachments are always confined to one folder; without a setting it is the visible ~/SEF-fakture/prilozi
+    // (until 0.4.x: <dataDir>/prilozi, see legacyAttachmentsDir).
+    attachmentsDir: attachmentsSetting ? resolve(attachmentsSetting) : join(homedir(), "SEF-fakture", "prilozi"),
+    legacyAttachmentsDir: attachmentsSetting ? undefined : join(dataDir, "prilozi"),
     readOnly: bool(env.SEF_MCP_READ_ONLY),
     allowProdWrite: bool(env.SEF_MCP_ALLOW_PROD_WRITE),
     maxAttachmentBytes: Number.isFinite(maxAtt) && maxAtt > 0 ? maxAtt : 1024 * 1024,

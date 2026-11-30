@@ -46,7 +46,7 @@ Secrets enter only through environment variables, injected by a secret manager (
 | `SEF_API_KEY_DEMO` / `SEF_API_KEY_PROD` | —                                 | Per-environment keys (used by the Claude extension). The one matching `SEF_ENV` wins over `SEF_API_KEY`; empty counts as unset. |
 | `SEF_MCP_PROFILE`                       | `<SEF_MCP_DATA_DIR>/profile.json` | Path to profile JSON. If the file does not exist, the server starts in **setup mode** (see §4).                                 |
 | `SEF_MCP_DATA_DIR`                      | `~/.sef-mcp`                      | Drafts + audit log (dir `0700`, files `0600`)                                                                                   |
-| `SEF_MCP_ATTACHMENTS_DIR`               | `<SEF_MCP_DATA_DIR>/prilozi`      | Only directory attachments may come from (created if missing)                                                                   |
+| `SEF_MCP_ATTACHMENTS_DIR`               | `~/SEF-fakture/prilozi`           | Only directory attachments may come from (created if missing). Until 0.4.x the default was `<SEF_MCP_DATA_DIR>/prilozi`; `sef_check_setup` adds a `notices` entry while PDFs are left there. |
 
 **Empty and placeholder values.** Every setting that is missing, empty, or still contains an unsubstituted `${...}` placeholder counts as not set and gets its default. The Claude Desktop extension passes untouched optional fields as empty strings and does not apply manifest defaults to them, so the code defaults are what users get.
 
@@ -83,7 +83,7 @@ Schema changes bump `version` and ship a migration note in CHANGELOG.
 | `sef_list_vat_exemption_reasons` | —                                                                | SEF list                                                         | readOnly, openWorld                            |
 | `sef_list_unit_measures`         | —                                                                | SEF list of unit codes                                           | readOnly, openWorld                            |
 | `sef_draft_invoice`              | see `DraftInvoiceInput`                                          | draftId, approvalCode, totals, sendRequestId, warnings, xmlFile  | local write only                               |
-| `sef_get_draft`                  | draftId, includeXml?                                             | draft + sendRequestId(WithValidation) (+xml)                     | readOnly                                       |
+| `sef_get_draft`                  | draftId, includeXml?                                             | draft + sendRequestId(WithValidation) (+xml without base64)      | readOnly                                       |
 | `sef_send_invoice`               | draftId, approvalCode(8), executeValidation? (default **false**) | SEF ids, or `alreadySent`                                        | **destructive**, idempotent                    |
 | `sef_get_invoice`                | invoiceId, includeSummary? (default true)                        | SEF status record + `summary` from `sales-invoice/xml`           | readOnly, openWorld                            |
 | `sef_list_invoice_ids`           | status, dateFrom, dateTo                                         | ids                                                              | readOnly, openWorld                            |
@@ -191,6 +191,7 @@ Element order follows the UBL 2.1 XSD sequence and is covered by a test.
 | Prompt injection makes the model send/cancel | Destructive tool annotations → client asks the human; send needs draftId + approvalCode; prod needs second switch; read-only mode       |
 | Approved version ≠ sent version              | approvalCode = hash prefix; XML hash re-verified on load                                                                                |
 | Duplicate invoice on retry                   | Deterministic, version-stable `requestId`; no second upload of a draft already sent (audit log); duplicate-number warning when drafting |
+| Draft approved in demo sent to production    | Drafts record their environment (`env`; older drafts: the audit log's draft record); `sendInvoice` refuses any other environment or an unknown one |
 | Arbitrary file read via attachments          | Single allowed dir, `realpath` confinement (symlinks), PDF magic bytes, size limit                                                      |
 | Traffic to a malicious host                  | Hard-coded base URLs, origin check, `redirect: "error"`                                                                                 |
 | Supply chain                                 | Two runtime deps (`@modelcontextprotocol/sdk`, `zod`), lockfile, Dependabot, CI, no install scripts                                     |

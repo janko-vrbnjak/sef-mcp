@@ -49,7 +49,7 @@ Suggest a short id from the name (`acme`, `hsd`). Use `sef_add_customer` with th
 
 ### 5. Folder for attachments (prilozi)
 Invoices can carry up to 2 PDF attachments (a specification, a timesheet). They are optional, but this one-time step lets the user later just drop a PDF into the chat.
-1. Read `attachmentsDir` from `sef_check_setup`. The standard is a visible folder `SEF-fakture/prilozi` in the user's home folder (`~/SEF-fakture/prilozi`), the extension's default. If the extension uses another folder (for example a hidden `.sef-mcp/prilozi`), recommend switching: Settings → Extensions → SEF e-fakture → "Folder za priloge (PDF)". The user changes it; then call `sef_check_setup` again to confirm.
+1. Read `attachmentsDir` from `sef_check_setup`; if it has `notices` (PDFs left in the old default folder), explain them in one sentence. The standard is a visible folder `SEF-fakture/prilozi` in the user's home folder (`~/SEF-fakture/prilozi`), the extension's default. If the extension uses another folder (for example a hidden `.sef-mcp/prilozi`), recommend switching: Settings → Extensions → SEF e-fakture → "Folder za priloge (PDF)". The user changes it; then call `sef_check_setup` again to confirm.
 2. If this session can connect folders on the user's computer (Cowork: "+ → Add folder"), ask the user to connect that folder once, so you can place attachments there yourself. Explain in one sentence why.
 3. Otherwise tell the user where the folder is: PDFs they put there can be attached.
 

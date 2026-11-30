@@ -2,8 +2,8 @@
  * Tool logic, independent of the MCP SDK so it can be unit-tested and reused
  * (CLI, future HTTP transport).
  */
-import { mkdirSync, readFileSync, statSync } from "node:fs";
-import { basename } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, resolve } from "node:path";
 import { z } from "zod";
 import { assertWriteAllowed, type RuntimeConfig } from "./env.js";
 import { findCustomer, TaxRuleSchema, type Profile } from "./profile.js";
@@ -136,6 +136,20 @@ export class SefTools {
     return this.client;
   }
 
+  /** Since 0.5.0 the default attachments folder is ~/SEF-fakture/prilozi; point out PDFs left in the old default. */
+  private legacyAttachmentsNotice(): { notices?: string[] } {
+    const old = this.cfg.legacyAttachmentsDir;
+    if (!old || !this.cfg.attachmentsDir || resolve(old) === resolve(this.cfg.attachmentsDir) || !existsSync(old)) return {};
+    const pdfs = readdirSync(old).filter((f) => f.toLowerCase().endsWith(".pdf"));
+    if (pdfs.length === 0) return {};
+    return {
+      notices: [
+        `Folder za priloge je sada ${this.cfg.attachmentsDir}. U starom folderu ${old} ima ${pdfs.length} PDF priloga; ` +
+          "premestite ih ako vam trebaju, ili u podešavanjima ekstenzije izaberite stari folder.",
+      ],
+    };
+  }
+
   checkSetup() {
     const base = {
       serverVersion: SERVER_VERSION,
@@ -147,6 +161,7 @@ export class SefTools {
       attachmentsDir: this.cfg.attachmentsDir ?? null,
       profilePath: this.cfg.profilePath,
       problems: this.cfg.problems,
+      ...this.legacyAttachmentsNotice(),
     };
     if (!this.current) {
       return {
@@ -285,7 +300,7 @@ export class SefTools {
 
     const sendToCir: SendToCir = args.sendToCir ?? customer.defaults.sendToCir ?? (customer.jbkjs ? "Yes" : "No");
     const draft = this.store.saveDraft(
-      { invoiceNumber: args.number, customerId: customer.id, buyerName: customer.name, buyerPib: customer.pib, sendToCir, totals },
+      { invoiceNumber: args.number, customerId: customer.id, buyerName: customer.name, buyerPib: customer.pib, sendToCir, totals, env: this.cfg.env },
       xml
     );
     this.store.audit({ action: "draft", env: this.cfg.env, draftId: draft.draftId, invoiceNumber: args.number, sha256: draft.sha256 });
@@ -317,7 +332,7 @@ export class SefTools {
       sendRequestId: sendRequestId(draft, false),
       sendRequestIdWithValidation: sendRequestId(draft, true),
     };
-    return includeXml ? { ...view, xml } : view;
+    return includeXml ? { ...view, xml: stripBinaryContent(xml) } : view;
   }
 
   /**
@@ -339,6 +354,15 @@ export class SefTools {
     const { draft, xml } = this.store.loadDraft(draftId);
     if (approvalCode.trim().toLowerCase() !== draft.approvalCode) {
       throw new Error("approvalCode does not match this draft. Re-read the draft and ask the user to approve it.");
+    }
+    // A draft is approved under one environment banner (DEMO / PRODUKCIJA); it is never sent to the other one.
+    const draftEnv = this.store.draftEnv(draft);
+    if (draftEnv !== this.cfg.env) {
+      throw new Error(
+        draftEnv
+          ? `Draft ${draftId} was made in ${draftEnv} and cannot be sent to ${this.cfg.env}. Create a new draft in ${this.cfg.env} and ask the user to approve it.`
+          : `The environment of draft ${draftId} is unknown, so it cannot be sent. Create a new draft and ask the user to approve it.`
+      );
     }
     const previous = this.store.successfulSend(this.cfg.env, draftId);
     if (previous) {

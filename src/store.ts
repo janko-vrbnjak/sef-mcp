@@ -23,6 +23,8 @@ export interface Draft {
   approvalCode: string;
   requestId: string;
   xmlFile: string;
+  /** Environment the draft was made in (absent in drafts before 0.5.0; then the audit log's draft record decides). */
+  env?: string;
 }
 
 export function sha256(text: string): string {
@@ -95,6 +97,23 @@ export class Store {
         if (r.action === "send" && r.ok && r.env === env && r.draftId === draftId) found = { ts: r.ts, requestId: r.requestId, result: r.result };
       } catch {
         /* ignore corrupt line */
+      }
+    }
+    return found;
+  }
+
+  /** Environment a draft was made in: the draft's own field, else its "draft" record in the audit log. */
+  draftEnv(draft: Draft): string | undefined {
+    if (draft.env) return draft.env;
+    if (!existsSync(this.auditFile)) return undefined;
+    let found: string | undefined;
+    for (const line of readFileSync(this.auditFile, "utf8").split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        const r = JSON.parse(line) as { action?: string; env?: string; draftId?: string };
+        if (r.action === "draft" && r.draftId === draft.draftId && r.env) found = r.env;
+      } catch {
+        /* skip a broken line */
       }
     }
     return found;

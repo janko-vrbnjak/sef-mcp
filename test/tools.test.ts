@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadRuntimeConfig } from "../src/env.js";
@@ -220,4 +220,57 @@ test("draft and get_draft show the requestId the default send uses", async () =>
   const r = await tools.sendInvoice(d.draftId, d.approvalCode);
   assert.equal(r.requestId, view.sendRequestId);
   assert.equal(new URL(calls[0]!.url).searchParams.get("requestId"), view.sendRequestId);
+});
+
+test("a draft is never sent to another environment than the one it was made in", async () => {
+  const demo = setup();
+  const d = demo.tools.draftInvoice(args);
+  const cfg = loadRuntimeConfig({
+    SEF_MCP_DATA_DIR: demo.dataDir, SEF_ENV: "prod", SEF_API_KEY: "test-key-123456", SEF_MCP_ALLOW_PROD_WRITE: "true",
+  });
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const client = new SefClient({ env: cfg.env, apiKey: cfg.apiKey!, fetchImpl: fakeFetch(calls), minIntervalMs: 0 });
+  const prod = new SefTools(cfg, profile, client, () => new Date("2026-11-02T10:00:00Z"));
+  await assert.rejects(prod.sendInvoice(d.draftId, d.approvalCode), /made in demo/);
+  assert.equal(calls.length, 0);
+});
+
+test("drafts from before 0.5.0 (no env field) take the environment from the audit log", async () => {
+  const { tools, calls, dataDir } = setup();
+  const d = tools.draftInvoice(args);
+  const file = join(dataDir, "drafts", `${d.draftId}.json`);
+  const onDisk = JSON.parse(readFileSync(file, "utf8"));
+  delete onDisk.env;
+  writeFileSync(file, JSON.stringify(onDisk));
+  const r = await tools.sendInvoice(d.draftId, d.approvalCode);
+  assert.equal(r.sent, true);
+  assert.equal(calls.length, 1);
+});
+
+test("get_draft XML leaves out attachment base64", () => {
+  const att = mkdtempSync(join(tmpdir(), "sef-att-"));
+  writeFileSync(join(att, "spec.pdf"), "%PDF-1.4\n" + "A".repeat(5000));
+  const { tools } = setup({ SEF_MCP_ATTACHMENTS_DIR: att });
+  const d = tools.draftInvoice({ ...args, attachments: ["spec.pdf"] });
+  const xml = (tools.getDraft(d.draftId, true) as { xml: string }).xml;
+  assert.match(xml, /base64 izostavljen/);
+  assert.ok(xml.length < 5000);
+});
+
+test("default attachments folder is ~/SEF-fakture/prilozi and old PDFs are pointed out", () => {
+  const home = mkdtempSync(join(tmpdir(), "sef-home-"));
+  const dataDir = join(home, ".sef-mcp");
+  mkdirSync(join(dataDir, "prilozi"), { recursive: true });
+  writeFileSync(join(dataDir, "prilozi", "old.pdf"), "%PDF-1.4");
+  const prevHome = process.env.HOME;
+  process.env.HOME = home;
+  try {
+    const cfg = loadRuntimeConfig({ SEF_MCP_DATA_DIR: dataDir, SEF_API_KEY: "test-key-123456" });
+    assert.equal(cfg.attachmentsDir, join(home, "SEF-fakture", "prilozi"));
+    const client = new SefClient({ env: cfg.env, apiKey: cfg.apiKey!, fetchImpl: fakeFetch([]), minIntervalMs: 0 });
+    const s = new SefTools(cfg, profile, client).checkSetup() as { notices?: string[] };
+    assert.ok(s.notices?.[0]?.includes("1 PDF"));
+  } finally {
+    process.env.HOME = prevHome;
+  }
 });

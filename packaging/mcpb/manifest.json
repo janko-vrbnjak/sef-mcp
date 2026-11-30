@@ -67,7 +67,7 @@
       "type": "directory",
       "title": "Folder za podatke",
       "description": "Ovde se čuvaju profil firme, nacrti faktura i dnevnik slanja.",
-      "default": "${HOME}/SEF-fakture",
+      "default": "${HOME}/.sef-mcp",
       "required": false
     },
     "attachments_dir": {

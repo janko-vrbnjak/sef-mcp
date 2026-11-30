@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadRuntimeConfig } from "../src/env.js";
@@ -79,6 +79,7 @@ test("empty, placeholder and invalid settings fall back to safe defaults and are
   assert.ok(bad.problems[0]?.includes("produkcija"));
   assert.equal(loadRuntimeConfig({ SEF_MCP_ALLOW_PROD_WRITE: "${user_config.allow_prod_write}" }).allowProdWrite, false);
   const fallback = loadRuntimeConfig({ SEF_MCP_DATA_DIR: "/tmp/sef-x", SEF_MCP_ATTACHMENTS_DIR: "${HOME}/x" });
-  assert.equal(fallback.attachmentsDir, join("/tmp/sef-x", "prilozi"));
+  assert.equal(fallback.attachmentsDir, join(homedir(), "SEF-fakture", "prilozi"));
+  assert.equal(fallback.legacyAttachmentsDir, join("/tmp/sef-x", "prilozi"));
   assert.deepEqual(loadRuntimeConfig({ SEF_ENV: "", SEF_MCP_DATA_DIR: "" }).problems, []);
 });
