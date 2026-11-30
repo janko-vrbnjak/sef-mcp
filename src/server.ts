@@ -213,7 +213,9 @@ export async function startServer(tools: SefTools): Promise<void> {
 
   // Purchase (incoming) invoices: read only. Accept/reject is not implemented (roadmap).
   const purchaseReadNote =
-    "Read only: never accepts or rejects. Opening a New invoice may mark it Seen on SEF (to be confirmed, functional-spec Q10).";
+    "Read only: never accepts or rejects. Downloading the UBL (sef_get_purchase_invoice with the default summary, or " +
+    "sef_get_purchase_invoice_xml) changes a New invoice to Seen on SEF; the id list and includeSummary=false do not " +
+    "(functional-spec Q10).";
 
   server.registerTool(
     "sef_list_purchase_invoice_ids",

@@ -47,12 +47,12 @@ test("period dates without VAT point code for exempt invoices", () => {
   assert.match(xml, /<cac:InvoicePeriod><cbc:StartDate>2026-10-01<\/cbc:StartDate><cbc:EndDate>2026-10-31<\/cbc:EndDate><\/cac:InvoicePeriod>/);
 });
 
-test("buyer outside VAT gets no PartyTaxScheme; missing postal code is omitted", () => {
+test("buyer outside VAT carries RS{PIB}/VAT like the SEF portal (Q8); missing postal code is omitted", () => {
   const { xml } = buildInvoiceXml(
     base({ buyer: { name: "Kupac B", pib: "100000003", address: { street: "Ulica 2", city: "Niš", country: "RS" }, vatRegistered: false } })
   );
-  assert.ok(!xml.includes("RS100000003"));
   const buyer = xml.slice(xml.indexOf("<cac:AccountingCustomerParty>"), xml.indexOf("</cac:AccountingCustomerParty>"));
+  assert.match(buyer, /<cac:PartyTaxScheme><cbc:CompanyID>RS100000003<\/cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT<\/cbc:ID><\/cac:TaxScheme><\/cac:PartyTaxScheme>/);
   assert.ok(!buyer.includes("<cbc:PostalZone>"));
   assert.match(xml, /<cbc:CompanyID>RS100000001<\/cbc:CompanyID>/); // seller outside VAT still carries RS{PIB} (as accepted by SEF)
 });

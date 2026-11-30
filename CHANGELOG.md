@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](http
 
 ## [Unreleased]
 
+## [0.5.3] — 2026-11-30
+
+### Changed
+
+- The buyer always carries `PartyTaxScheme` (`RS{PIB}` / `VAT`), also outside VAT — what the SEF portal itself writes (portal invoice RHY-2026-001). SEF accepts both forms (VLR-2026-907 without it); `customer.vatRegistered` no longer changes the XML. Functional-spec Q8 closed.
+- Purchase invoice tools and `sef-fakturisanje`: downloading the UBL marks a `New` invoice `Seen` on SEF; the id list and `includeSummary=false` do not. The skill says so before opening new invoices and offers the status-only read. Functional-spec Q10 closed.
+- `UBLFileNotFound` explanation and the number check also cover the few seconds after sending (status `Sending`): read again instead of asking the user. Statuses resource and `references/statusi.md` note that `Cancelled` lists by sending date, so portal invoices cancelled before sending do not appear. Functional-spec Q13 amended.
+
 ## [0.5.2] — 2026-11-30
 
 ### Fixed

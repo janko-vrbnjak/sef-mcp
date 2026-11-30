@@ -1,6 +1,6 @@
 # Roadmap
 
-Stanje: 30.11.2026, izdanje 0.5.2.
+Stanje: 30.11.2026, izdanje 0.5.3.
 
 ## Izdato
 
@@ -10,6 +10,7 @@ Stanje: 30.11.2026, izdanje 0.5.2.
 | 0.2.x | Usklađenost sa SEF 4.2.0 i golden test iz prihvaćene fakture; podešavanje kroz razgovor; Claude ekstenzija (`.mcpb`) i skillovi; objašnjenja SEF grešaka; storno; automatski release |
 | 0.3.0 | Repozitorijum kao marketplace sa automatskim ažuriranjem skillova; provera verzije ekstenzije bez mreže |
 | 0.4.0 | Gotovi upiti (MCP prompts) i referentni dokumenti (MCP resources); upis u zvanični MCP Registry |
+| 0.5.3 | Kupac van PDV-a sa PDV identifikacijom kao na portalu (Q8); čitanje ulazne fakture i status „Pregledana” (Q10); „Sending” i `UBLFileNotFound` (Q13) |
 | 0.5.2 | Broj otkazane fakture je slobodan (Q12); poruka SEF-a u upozorenju kad UBL nije dostupan, objašnjenje `UBLFileNotFound` (Q13) |
 | 0.5.1 | Broj stornirane fakture se tretira kao zauzet (SEF ga odbija); objašnjenje greške `EInvoiceNumberDublicate` |
 | 0.5.0 | Ulazne fakture (čitanje); prilog prevučen u razgovor; provera broja fakture na SEF-u pre slanja; nacrt vezan za okruženje; vidljiv folder za priloge |
@@ -18,8 +19,8 @@ Stanje: 30.11.2026, izdanje 0.5.2.
 
 | Verzija | Cilj | Uslov za završetak |
 |---|---|---|
-| **0.5.x** | Provera u stvarnoj upotrebi | ⏳ Prva prava faktura u produkciji preko konektora (poslata 30.11.2026, čeka prihvatanje kupca; vreme od zahteva do slanja nije izmereno); ⏳ povratne informacije 2–3 korisnika van projekta, cilj samostalno podešavanje za < 30 min; ⏳ ispravljene najveće prepreke iz tih povratnih informacija; ⏳ Q8 i Q9 zatvorena ili jasno opisana |
-| **0.5** | Ulazne fakture — čitanje (izdvojeno iz „kasnije”) | ✅ izdato u 0.5.0: `sef_list_purchase_invoice_ids`, `sef_get_purchase_invoice`, `sef_get_purchase_invoice_xml`; `sef_get_invoice` dobija broj i iznos iz `sales-invoice/xml`; ⏳ Q10 na prvoj pravoj ulaznoj fakturi |
+| **0.5.x** | Provera u stvarnoj upotrebi | ⏳ Prva prava faktura u produkciji preko konektora (poslata 30.11.2026, čeka prihvatanje kupca; vreme od zahteva do slanja nije izmereno); ⏳ povratne informacije 2–3 korisnika van projekta, cilj samostalno podešavanje za < 30 min; ⏳ ispravljene najveće prepreke iz tih povratnih informacija; ✅ Q8 i Q9 zatvorena |
+| **0.5** | Ulazne fakture — čitanje (izdvojeno iz „kasnije”) | ✅ izdato u 0.5.0: `sef_list_purchase_invoice_ids`, `sef_get_purchase_invoice`, `sef_get_purchase_invoice_xml`; `sef_get_invoice` dobija broj i iznos iz `sales-invoice/xml`; ✅ Q10 zatvoreno (demo, 30.11.2026) |
 | **0.6** | Svakodnevna upotreba | Predlog sledećeg broja fakture; knjižno odobrenje (381); `RateProvider` za srednji kurs NBS (napomena na fakturi) |
 | **0.7** | Knjigovođe | Više firmi u jednoj instalaciji (profil + ključ po firmi, izbor firme u razgovoru) |
 | **1.0** | Stabilno javno izdanje | Stabilan profil v1, potpisani release, security review; npm paket sa provenance ako postoji potreba van ekstenzije |

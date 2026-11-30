@@ -41,7 +41,7 @@ Ostatak ove stranice je za tehničke korisnike i developere.
 | `sef_cancel_invoice`                       | Otkazuje fakturu u statusu Nacrt / Nova / Greška pri slanju                                              | **da**        |
 | `sef_storno_invoice`                       | Stornira fakturu u statusu Poslata / Prihvaćena / Odbijena                                               | **da**        |
 
-\* Ulazne fakture se samo čitaju; prihvatanje i odbijanje ostaje na SEF portalu. Otvaranje nove ulazne fakture možda menja njen status u „Pregledana” na SEF-u (proverava se, Q10).
+\* Ulazne fakture se samo čitaju; prihvatanje i odbijanje ostaje na SEF portalu. Čitanje sadržaja nove ulazne fakture menja njen status u „Pregledana” na SEF-u; spisak i sam status ga ne menjaju (Q10).
 
 Pored alata, postoje i **gotovi upiti** (`mesecna-faktura`, `podesavanje-firme`, `status-fakture`, `storno-ili-otkazivanje`) i **referentne dokumente** (`sef-mcp://docs/greske`, `…/statusi`, `…/pravila`) koji se prave iz istih podataka koje server koristi.
 

@@ -15,7 +15,9 @@ Napomena: prihvaćena faktura se u dokumentaciji SEF-a navodi i kao `Accepted`; 
 
 Izvor: SEF API specifikacija 31.07.2026 (otkazivanje samo za Nacrt / Nova / Greška pri slanju; storno samo za Poslata / Prihvaćena / Odbijena).
 
-Pretraga po periodu (`sef_list_invoice_ids`): za New, Draft i Mistake period se računa po datumu kreiranja, za ostale po datumu slanja (SEF 3.15.0).
+Pretraga po periodu (`sef_list_invoice_ids`): za New, Draft i Mistake period se računa po datumu kreiranja, za ostale po datumu slanja (SEF 3.15.0). Zato se faktura sa portala koja je otkazana pre slanja ne pojavljuje u spisku otkazanih.
+
+Odmah posle slanja faktura nekoliko sekundi ima status „Sending” (Slanje u toku), a zatim „Sent”; dok traje „Sending”, SEF još nema UBL (`UBLFileNotFound`).
 
 ## Ulazne fakture (samo čitanje)
 

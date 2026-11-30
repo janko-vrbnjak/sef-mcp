@@ -144,12 +144,14 @@ export function computeTotals(lines: UblLine[]): UblTotals {
   };
 }
 
-function partyXml(p: UblParty, role: "seller" | "buyer"): string {
+function partyXml(p: UblParty): string {
   const ident = p.jbkjs
     ? `<cac:PartyIdentification><cbc:ID>JBKJS:${e(p.jbkjs)}</cbc:ID></cac:PartyIdentification>`
     : "";
+  // Always RS{PIB}/VAT, for the seller and the buyer, also outside VAT: that is what the SEF portal itself writes
+  // (Q2 seller, Q8 buyer — portal invoice RHY-2026-001, demo 30.11.2026). SEF also accepts a non-VAT buyer without it.
   const taxScheme =
-    role === "seller" || p.vatRegistered
+    p.pib
       ? `<cac:PartyTaxScheme><cbc:CompanyID>RS${e(p.pib)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>`
       : "";
   const legal = `<cac:PartyLegalEntity><cbc:RegistrationName>${e(p.name)}</cbc:RegistrationName>${
@@ -249,8 +251,8 @@ export function buildInvoiceXml(input: UblInvoiceInput): { xml: string; totals: 
         `</cac:Attachment></cac:AdditionalDocumentReference>`
     );
   }
-  parts.push(`<cac:AccountingSupplierParty>${partyXml(input.seller, "seller")}</cac:AccountingSupplierParty>`);
-  parts.push(`<cac:AccountingCustomerParty>${partyXml(input.buyer, "buyer")}</cac:AccountingCustomerParty>`);
+  parts.push(`<cac:AccountingSupplierParty>${partyXml(input.seller)}</cac:AccountingSupplierParty>`);
+  parts.push(`<cac:AccountingCustomerParty>${partyXml(input.buyer)}</cac:AccountingCustomerParty>`);
   if (!input.deliveryDate) throw new Error("deliveryDate (datum prometa) is required since SEF 3.14");
   parts.push(`<cac:Delivery><cbc:ActualDeliveryDate>${input.deliveryDate}</cbc:ActualDeliveryDate></cac:Delivery>`);
   parts.push(

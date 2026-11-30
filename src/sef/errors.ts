@@ -42,8 +42,9 @@ const BY_CODE: Record<string, Explanation> = {
   UBLFileNotFound: {
     meaning:
       "SEF nema UBL dokument za ovu fakturu. Tako je kod fakture napravljene na SEF portalu koja nikad nije poslata " +
-      "(nacrt, ili otkazana pre slanja): SEF čuva UBL tek pri slanju. Status fakture je ipak prikazan.",
-    action: "Ništa nije pogrešno. Broj i iznos takve fakture vidite na SEF portalu.",
+      "(nacrt, ili otkazana pre slanja), i kratko posle slanja dok je status „Sending” (Slanje u toku): SEF čuva UBL tek " +
+      "kada je slanje obrađeno. Status fakture je ipak prikazan.",
+    action: "Ništa nije pogrešno. Ako je status „Sending”, proverite ponovo za nekoliko sekundi; za fakturu sa portala broj i iznos vidite na SEF portalu.",
     source: "Odgovor SEF-a (demo, 30.11.2026); sef-mcp Q13",
   },
   VATCategoryNotAllowed: {
