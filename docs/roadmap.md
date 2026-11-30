@@ -1,6 +1,6 @@
 # Roadmap
 
-Stanje: 30.11.2026, izdanje 0.5.0.
+Stanje: 30.11.2026, izdanje 0.5.1.
 
 ## Izdato
 
@@ -10,6 +10,7 @@ Stanje: 30.11.2026, izdanje 0.5.0.
 | 0.2.x | Usklađenost sa SEF 4.2.0 i golden test iz prihvaćene fakture; podešavanje kroz razgovor; Claude ekstenzija (`.mcpb`) i skillovi; objašnjenja SEF grešaka; storno; automatski release |
 | 0.3.0 | Repozitorijum kao marketplace sa automatskim ažuriranjem skillova; provera verzije ekstenzije bez mreže |
 | 0.4.0 | Gotovi upiti (MCP prompts) i referentni dokumenti (MCP resources); upis u zvanični MCP Registry |
+| 0.5.1 | Broj stornirane fakture se tretira kao zauzet (SEF ga odbija); objašnjenje greške `EInvoiceNumberDublicate` |
 | 0.5.0 | Ulazne fakture (čitanje); prilog prevučen u razgovor; provera broja fakture na SEF-u pre slanja; nacrt vezan za okruženje; vidljiv folder za priloge |
 
 ## Sledeće

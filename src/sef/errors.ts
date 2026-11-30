@@ -33,6 +33,12 @@ const BY_CODE: Record<string, Explanation> = {
     action: "Ne menjajte PDV pravilo i ne dodajte šifru. Pošaljite isti nacrt bez SEF validacije (podrazumevano ponašanje).",
     source: "Podrška SEF-a 04.11. i 05.11.2026; sef-mcp Q9",
   },
+  EInvoiceNumberDublicate: {
+    meaning:
+      "Faktura sa ovim brojem već postoji na SEF-u. SEF odbija i broj fakture koja je stornirana; za otkazanu fakturu to još nije provereno.",
+    action: "Ne šaljite isti nacrt ponovo. Napravite novi nacrt sa brojem koji još nije korišćen.",
+    source: "Odgovor SEF-a (demo, 30.11.2026); sef-mcp Q12",
+  },
   VATCategoryNotAllowed: {
     meaning: "Kategorija PDV-a na stavci nije podržana na SEF-u.",
     action: "Proverite PDV pravilo u profilu sa knjigovođom (dozvoljeno: S, AE, Z, E, R, O, OE, SS, N).",

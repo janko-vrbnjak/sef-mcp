@@ -34,8 +34,8 @@ Speak Serbian (Latin script) unless the user writes in another language. Keep an
 3. **Number check (rule 7).** For the invoice number:
    - `sef_list_invoice_ids` for each status `Draft`, `New`, `Mistake`, `Sent`, `Approved`, `Rejected`, `Cancelled`, `Storno`, from the first day of the month before the issue date until today; then `sef_get_invoice` for each id and compare `summary.number` with the new number (exact match after trimming spaces).
    - Treat a draft warning that the number "was already sent successfully" (local audit log) as a hit too.
-   - Found with any status other than `Cancelled` or `Storno` → do not draft or send. Show the existing invoice (status, issue date, amount) and propose another number.
-   - Found only as `Cancelled` or `Storno` → show it and let the user decide; do not guess whether the number may be reused.
+   - Found with any status other than `Cancelled` → do not draft or send. Show the existing invoice (status, issue date, amount) and propose another number. This includes `Storno`: SEF rejects the number of a stornoed invoice (`EInvoiceNumberDublicate`, Q12).
+   - Found only as `Cancelled` → show it and let the user decide; whether SEF accepts the number of a cancelled invoice is not yet known (Q12).
    - Not found → say so in the summary in one line, with the period checked: "Provera broja: VLR-2026-004 ne postoji na SEF-u (01.10.–30.11.2026)."
 4. Call `sef_draft_invoice`. Present:
    - environment banner, kupac (naziv + PIB), broj, datumi, rok

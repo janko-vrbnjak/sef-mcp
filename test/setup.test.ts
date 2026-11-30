@@ -122,3 +122,11 @@ test("known SEF errors get a plain-language explanation; unknown ones get none",
   assert.match(explainSefError("Unauthorized", 401)[0]!, /SEF Administrator/);
   assert.deepEqual(explainSefError("SomethingNew", 400), []);
 });
+
+test("duplicate invoice number from SEF gets a plain-language explanation (Q12)", () => {
+  const body = '{"Message":"Invoice InvoiceInformation.InvoiceNumber contains duplicates","FieldName":"Invoice.ID.Value","ErrorCode":"EInvoiceNumberDublicate"}';
+  const ex = explainSefError(body, 400);
+  assert.equal(ex.length > 0, true);
+  assert.match(ex.join(" "), /već postoji/);
+  assert.match(ex.join(" "), /stornirana/);
+});

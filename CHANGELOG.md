@@ -4,6 +4,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](http
 
 ## [Unreleased]
 
+## [0.5.1] — 2026-11-30
+
+### Changed
+
+- Number check before sending (`sef-fakturisanje` rule 7, `mesecna-faktura` prompt): the number of a stornoed invoice now counts as taken — SEF rejects it with `EInvoiceNumberDublicate` (demo, 30.11.2026). Only for a cancelled invoice does the user still decide. Functional-spec Q12.
+
+### Added
+
+- Plain-language explanation for SEF error `EInvoiceNumberDublicate` (server error table, `references/greske.md`, errors resource).
+
 ## [0.5.0] — 2026-11-30
 
 ### Security
