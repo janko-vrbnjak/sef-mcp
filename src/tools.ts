@@ -10,6 +10,7 @@ import { findCustomer, TaxRuleSchema, type Profile } from "./profile.js";
 import { monthWindows } from "./period.js";
 import { resolveInside } from "./safety.js";
 import { SefClient, type PurchaseInvoiceStatus, type SendToCir } from "./sef/client.js";
+import { describeSefFailure } from "./sef/errors.js";
 import { ProfileStore, type CompanyArgs, type CustomerArgs } from "./setup.js";
 import { requestIdFromHash, sha256, Store } from "./store.js";
 import { SERVER_VERSION } from "./version.js";
@@ -405,7 +406,7 @@ export class SefTools {
     try {
       return { ...base, summary: summarizeUbl(await xmlCall()) };
     } catch (err) {
-      return { ...base, summary: null, warnings: [`UBL nije pročitan, prikazan je samo status: ${(err as Error).message}`] };
+      return { ...base, summary: null, warnings: [`UBL nije pročitan, prikazan je samo status: ${describeSefFailure(err)}`] };
     }
   }
 

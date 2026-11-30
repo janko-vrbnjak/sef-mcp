@@ -4,6 +4,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](http
 
 ## [Unreleased]
 
+## [0.5.2] — 2026-11-30
+
+### Fixed
+
+- `sef_get_invoice`: when the UBL could not be read, the warning said only "HTTP 400" and dropped SEF's response, so the cause was invisible. The warning now carries SEF's `Message`, `ErrorCode` and `FieldName` and the plain-language explanation when the code is known (`describeSefFailure` in `src/sef/errors.ts`, test). Functional-spec Q13.
+
+### Changed
+
+- Number check (`sef-fakturisanje` rule 7, `mesecna-faktura` prompt): the number of a cancelled invoice is free again — SEF accepted it (demo, 30.11.2026); a stornoed number stays taken. Functional-spec Q12 closed.
+- Number check: invoices whose UBL SEF does not return (`UBLFileNotFound`: made on the portal and never sent) cannot be compared by number; cancelled ones are skipped, drafts are listed and the user is asked, instead of treating the check as failed. Functional-spec Q13 closed.
+
+### Added
+
+- Plain-language explanation for SEF error `UBLFileNotFound` (server error table, `references/greske.md`, errors resource).
+
 ## [0.5.1] — 2026-11-30
 
 ### Changed

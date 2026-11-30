@@ -8,7 +8,8 @@ Codes below are documented in SEF release notes or were observed in real respons
 | `InvoicePeriodDescriptionCodeNotDefined` | Faktura sa PDV-om (S) nema šifru datuma poreske obaveze | Proveriti šifru (3 / 35 / 432) u profilu, novi nacrt | SEF 3.14 |
 | `InvoicePeriodDescriptionCodeNotNeeded` | Šifra datuma poreske obaveze poslata na fakturi bez obaveze obračuna PDV-a | Ne pokušavati ponovo; sef-mcp ne šalje tu šifru bez stavki `S` — javiti održavaocu | SEF 3.14 |
 | `RS-R-005` | Faktura je poslata uz SEF validaciju, koja po podršci SEF-a još nije u funkciji | Ne menjati PDV pravilo i ne dodavati šifru; poslati isti nacrt bez validacije (podrazumevano) | Podrška SEF-a 04.11. i 05.11.2026 |
-| `EInvoiceNumberDublicate` | Faktura sa ovim brojem već postoji na SEF-u; SEF odbija i broj stornirane fakture (otkazana: neprovereno) | Ne slati isti nacrt ponovo; novi nacrt sa neiskorišćenim brojem | Odgovor SEF-a (demo, 30.11.2026); Q12 |
+| `EInvoiceNumberDublicate` | Faktura sa ovim brojem već postoji na SEF-u; SEF odbija i broj stornirane fakture (broj otkazane fakture je slobodan) | Ne slati isti nacrt ponovo; novi nacrt sa neiskorišćenim brojem | Odgovor SEF-a (demo, 30.11.2026); Q12 |
+| `UBLFileNotFound` | SEF nema UBL za fakturu napravljenu na portalu koja nikad nije poslata (nacrt ili otkazana pre slanja); status se ipak prikazuje | Ništa; broj i iznos se vide na SEF portalu | Odgovor SEF-a (demo, 30.11.2026); Q13 |
 | `VATCategoryNotAllowed` | Kategorija PDV-a nije podržana | Proveriti PDV pravilo sa knjigovođom | SEF 3.15.0 |
 | `CompanyWithJBKJSNotFound` | JBKJS kupca ne postoji | Ispraviti JBKJS kod kupca | SEF 3.15.0 |
 | `UBLTaxCategoryPercentNotAllowed` | Stopa > 0 za kategoriju koja nije S | Ispraviti PDV pravilo | SEF 3.16.0 |

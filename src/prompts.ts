@@ -24,7 +24,7 @@ export function monthlyInvoicePrompt(args: { kupac?: string; period?: string }):
       "1. Pozovi sef_check_setup. Ako firma nije podešena, predloži podešavanje.",
       "2. Iz sef_list_customers izaberi kupca; ako ne postoji, ponudi da ga dodaš.",
       "3. Pitaj samo ono što nedostaje: broj fakture, datum izdavanja, datum prometa, stavke (naziv, količina, jedinica, cena u RSD bez PDV-a), priloge.",
-      "4. Proveri da broj fakture već ne postoji na SEF-u: sef_list_invoice_ids za sve statuse od prvog dana prethodnog meseca do danas, pa sef_get_invoice za svaki id i uporedi broj. Ako postoji, uključujući i storniranu fakturu, ne šalji i predloži drugi broj; samo kod otkazane fakture pitaj mene. Ako provera ne uspe, ne šalji.",
+      "4. Proveri da broj fakture već ne postoji na SEF-u: sef_list_invoice_ids za sve statuse od prvog dana prethodnog meseca do danas, pa sef_get_invoice za svaki id i uporedi broj. Ako postoji, uključujući i storniranu fakturu, ne šalji i predloži drugi broj; broj otkazane fakture je slobodan. Ako broj nacrta sa SEF portala ne može da se pročita, pitaj mene. Ako provera ne uspe, ne šalji.",
       "5. Prilozi su opcioni: proveri PDF, veličinu i potpis, reci mi šta si našao i predloži, ali ne blokiraj; odluka je moja.",
       "6. Pozovi sef_draft_invoice i pokaži mi pregled: okruženje, kupac, broj, datumi, stavke, ukupno, rezultat provere broja, prilozi, upozorenja.",
       "7. Pitaj „Da pošaljem ovu fakturu na SEF?“ i tek na moje „da“ pozovi sef_send_invoice sa draftId i approvalCode.",

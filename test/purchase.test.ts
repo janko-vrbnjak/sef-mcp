@@ -234,6 +234,26 @@ test("sef_get_invoice adds number and amount from sales-invoice/xml, and survive
   assert.equal(b.summary, null);
   assert.match(b.warnings[0]!, /HTTP 500/);
   assert.doesNotMatch(JSON.stringify(b), new RegExp(API_KEY));
+
+  // SEF's own reason must reach the user, not just "HTTP 400" (e.g. a portal draft that has no UBL yet).
+  const reason = setup({
+    "/api/publicApi/sales-invoice": json({ InvoiceId: 43, Status: "Draft" }),
+    "/api/publicApi/sales-invoice/xml": () =>
+      new Response(JSON.stringify({ Message: "Primer poruke SEF-a", ErrorCode: "ExampleCode", FieldName: "invoiceId" }), { status: 400 }),
+  });
+  const w = (await reason.tools.getInvoice(43)) as Record<string, unknown> & { warnings: string[] };
+  assert.match(w.warnings[0]!, /HTTP 400/);
+  assert.match(w.warnings[0]!, /Primer poruke SEF-a; ErrorCode ExampleCode; FieldName invoiceId/);
+
+  // Q13: a portal invoice that was never sent has no UBL; empty FieldName is left out, the code is explained.
+  const noUbl = setup({
+    "/api/publicApi/sales-invoice": json({ InvoiceId: 44, Status: "Cancelled" }),
+    "/api/publicApi/sales-invoice/xml": () =>
+      new Response(JSON.stringify({ Message: "Not found UBL file for invoice Id 44", ErrorCode: "UBLFileNotFound", FieldName: "" }), { status: 400 }),
+  });
+  const n = (await noUbl.tools.getInvoice(44)) as Record<string, unknown> & { warnings: string[] };
+  assert.doesNotMatch(n.warnings[0]!, /FieldName/);
+  assert.match(n.warnings[0]!, /ErrorCode UBLFileNotFound — Objašnjenje: UBLFileNotFound: SEF nema UBL/);
 });
 
 test("purchase tools work in read-only mode and in prod without the write switch", async () => {

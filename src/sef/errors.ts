@@ -35,9 +35,16 @@ const BY_CODE: Record<string, Explanation> = {
   },
   EInvoiceNumberDublicate: {
     meaning:
-      "Faktura sa ovim brojem već postoji na SEF-u. SEF odbija i broj fakture koja je stornirana; za otkazanu fakturu to još nije provereno.",
+      "Faktura sa ovim brojem već postoji na SEF-u. SEF odbija i broj fakture koja je stornirana; broj otkazane fakture može ponovo da se koristi.",
     action: "Ne šaljite isti nacrt ponovo. Napravite novi nacrt sa brojem koji još nije korišćen.",
     source: "Odgovor SEF-a (demo, 30.11.2026); sef-mcp Q12",
+  },
+  UBLFileNotFound: {
+    meaning:
+      "SEF nema UBL dokument za ovu fakturu. Tako je kod fakture napravljene na SEF portalu koja nikad nije poslata " +
+      "(nacrt, ili otkazana pre slanja): SEF čuva UBL tek pri slanju. Status fakture je ipak prikazan.",
+    action: "Ništa nije pogrešno. Broj i iznos takve fakture vidite na SEF portalu.",
+    source: "Odgovor SEF-a (demo, 30.11.2026); sef-mcp Q13",
   },
   VATCategoryNotAllowed: {
     meaning: "Kategorija PDV-a na stavci nije podržana na SEF-u.",
@@ -88,6 +95,35 @@ export const KNOWN_HTTP_ERRORS: ReadonlyArray<{ status: number } & Explanation> 
 );
 
 /** Returns explanations for every known SEF code found in the error text, plus one for the HTTP status. */
+/**
+ * One line for a failed SEF call that is reported as a warning instead of an error (e.g. the summary in
+ * sef_get_invoice): the call, SEF's own Message / ErrorCode / FieldName from the response body, and the
+ * plain-language explanation when the code is known. Without the body the user only saw "HTTP 400".
+ */
+export function describeSefFailure(err: unknown): string {
+  const e = err as Error & { body?: string; status?: number };
+  const parts = [e.message];
+  const body = (e.body ?? "").trim();
+  if (body) {
+    let detail = body.slice(0, 300);
+    try {
+      const j = JSON.parse(body) as { Message?: unknown; ErrorCode?: unknown; FieldName?: unknown };
+      const fields = [
+        typeof j.Message === "string" ? j.Message : undefined,
+        typeof j.ErrorCode === "string" ? `ErrorCode ${j.ErrorCode}` : undefined,
+        typeof j.FieldName === "string" && j.FieldName.trim() ? `FieldName ${j.FieldName}` : undefined,
+      ].filter(Boolean);
+      if (fields.length) detail = fields.join("; ");
+    } catch {
+      /* not JSON: keep the start of the raw body */
+    }
+    parts.push(`SEF: ${detail}`);
+  }
+  const explained = explainSefError([e.message, body].join("\n"), e.status);
+  if (explained.length) parts.push(`Objašnjenje: ${explained.join(" ")}`);
+  return parts.join(" — ");
+}
+
 export function explainSefError(text: string, status?: number): string[] {
   const out: string[] = [];
   for (const [code, ex] of Object.entries(BY_CODE)) {
