@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](http
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-11-30
+
 ### Security
 
 - A draft could be sent to another environment than the one it was approved in (e.g. drafted and approved as DEMO, sent after switching to prod). Drafts now record `env`; `sef_send_invoice` refuses a draft from another environment, or one whose environment is unknown (older drafts take it from the audit log's draft record). Tests.
