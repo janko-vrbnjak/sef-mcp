@@ -16,6 +16,16 @@ import { SERVER_VERSION } from "./version.js";
 import { buildInvoiceXml, type UblAttachment, type UblLine } from "./ubl/build.js";
 import { stripBinaryContent, summarizeUbl, type UblSummary } from "./ubl/read.js";
 
+/**
+ * requestId sent to SEF for a draft. Part of the on-disk contract (drafts and the audit log survive upgrades; SEF
+ * replays the stored answer for a known requestId), so it must stay identical across versions:
+ *   with SEF validation    → draft.requestId
+ *   without SEF validation → requestIdFromHash(sha256(`${draft.sha256}:executeValidation=false`))
+ */
+export function sendRequestId(draft: { requestId: string; sha256: string }, executeValidation: boolean): string {
+  return executeValidation ? draft.requestId : requestIdFromHash(sha256(`${draft.sha256}:executeValidation=false`));
+}
+
 const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
 const decimalStr = z.string().regex(/^\d+(\.\d+)?$/, "decimal string with a dot, e.g. \"12.50\"");
 
@@ -287,6 +297,7 @@ export class SefTools {
       buyer: `${customer.name} (PIB ${customer.pib})`,
       sendToCir,
       totals,
+      sendRequestId: sendRequestId(draft, false),
       xmlFile: draft.xmlFile,
       warnings,
       next:
@@ -294,9 +305,19 @@ export class SefTools {
     };
   }
 
+  /**
+   * The stored draft, but with the requestIds sef_send_invoice will actually use. The on-disk `requestId` is the
+   * with-validation id (see sendInvoice); showing it bare made the default send look like it used a different id.
+   */
   getDraft(draftId: string, includeXml = false) {
     const { draft, xml } = this.store.loadDraft(draftId);
-    return includeXml ? { ...draft, xml } : draft;
+    const { requestId: _onDisk, ...rest } = draft;
+    const view = {
+      ...rest,
+      sendRequestId: sendRequestId(draft, false),
+      sendRequestIdWithValidation: sendRequestId(draft, true),
+    };
+    return includeXml ? { ...view, xml } : view;
   }
 
   /**
@@ -333,7 +354,7 @@ export class SefTools {
       };
     }
     const executeValidation = opts.executeValidation ?? false;
-    const requestId = executeValidation ? draft.requestId : requestIdFromHash(sha256(`${draft.sha256}:executeValidation=false`));
+    const requestId = sendRequestId(draft, executeValidation);
     const warnings = executeValidation
       ? ["SEF validation was requested, but SEF support says the option is not in operation yet (05.11.2026); valid non-VAT invoices may be rejected with RS-R-005."]
       : [];

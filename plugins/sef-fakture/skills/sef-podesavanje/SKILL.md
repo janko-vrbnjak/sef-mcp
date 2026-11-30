@@ -47,10 +47,16 @@ Call `sef_setup_company` without `confirmCode`. Show the preview as a short list
 For each regular customer ask: naziv, PIB, matični broj, adresa, e-mail (optional), da li je u PDV-u (usually yes), broj ugovora (optional), rok plaćanja, uobičajena jedinica mere, napomena koja ide na svaku fakturu (optional). For public-sector buyers also JBKJS (5 digits) — explain the invoice will also go to CRF.
 Suggest a short id from the name (`acme`, `hsd`). Use `sef_add_customer` with the same preview → confirm flow.
 
-### 5. First demo invoice
+### 5. Folder for attachments (prilozi)
+Invoices can carry up to 2 PDF attachments (a specification, a timesheet). They are optional, but this one-time step lets the user later just drop a PDF into the chat.
+1. Read `attachmentsDir` from `sef_check_setup`. The standard is a visible folder `SEF-fakture/prilozi` in the user's home folder (`~/SEF-fakture/prilozi`), the extension's default. If the extension uses another folder (for example a hidden `.sef-mcp/prilozi`), recommend switching: Settings → Extensions → SEF e-fakture → "Folder za priloge (PDF)". The user changes it; then call `sef_check_setup` again to confirm.
+2. If this session can connect folders on the user's computer (Cowork: "+ → Add folder"), ask the user to connect that folder once, so you can place attachments there yourself. Explain in one sentence why.
+3. Otherwise tell the user where the folder is: PDFs they put there can be attached.
+
+### 6. First demo invoice
 Offer a test invoice on demo with a small amount (e.g. 1 sat × 100 RSD) and an invoice number the user will not use in production (e.g. `TEST-2026-001` if no pattern, otherwise ask). Hand over to the **sef-fakturisanje** skill for drafting and sending.
 
-### 6. Moving to production (only when the user asks)
+### 7. Moving to production (only when the user asks)
 Explain the two switches and let the user flip them in the extension settings themselves:
 1. Unesite produkcijski API ključ (sa efaktura.mfin.gov.rs).
 2. "Okruženje" → `prod`.

@@ -142,7 +142,10 @@ export async function startServer(tools: SefTools): Promise<void> {
     "sef_get_draft",
     {
       title: "Read a draft",
-      description: "Returns a stored draft's summary, optionally with the full XML.",
+      description:
+        "Returns a stored draft's summary, optionally with the full XML. sendRequestId is the requestId " +
+        "sef_send_invoice uses by default (without SEF validation); sendRequestIdWithValidation the one used with " +
+        "executeValidation=true.",
       inputSchema: { draftId: z.string(), includeXml: z.boolean().optional() },
       annotations: readOnly,
     },

@@ -159,7 +159,7 @@ test("Q9: SEF validation on explicit request — own requestId and a warning", a
   const r = await tools.sendInvoice(d.draftId, d.approvalCode, { executeValidation: true });
   assert.equal(r.executeValidation, true);
   assert.ok(calls[0]!.url.includes("executeValidation=true"));
-  assert.equal(r.requestId, tools.getDraft(d.draftId).requestId);
+  assert.equal(r.requestId, tools.getDraft(d.draftId).sendRequestIdWithValidation);
   assert.ok(r.warnings.some((w) => w.includes("not in operation")));
 });
 
@@ -173,7 +173,7 @@ test("requestId mapping is stable across versions (same ids as 0.2.0)", async ()
   const b = setup();
   const d2 = b.tools.draftInvoice(args);
   const validated = await b.tools.sendInvoice(d2.draftId, d2.approvalCode, { executeValidation: true });
-  assert.equal(validated.requestId, b.tools.getDraft(d2.draftId).requestId);
+  assert.equal(validated.requestId, b.tools.getDraft(d2.draftId).sendRequestIdWithValidation);
   assert.notEqual(plain.requestId, validated.requestId);
 });
 
@@ -206,4 +206,18 @@ test("a rejected draft can be sent again (rejections do not count as sent)", asy
   const r = await tools.sendInvoice(d.draftId, d.approvalCode);
   assert.equal(r.alreadySent, undefined);
   assert.equal(n, 2);
+});
+
+test("draft and get_draft show the requestId the default send uses", async () => {
+  const { tools, calls, dataDir } = setup();
+  const d = tools.draftInvoice(args);
+  const view = tools.getDraft(d.draftId);
+  assert.equal(d.sendRequestId, view.sendRequestId);
+  assert.equal(view.sendRequestId, noValidationRequestId(view.sha256));
+  assert.ok(!("requestId" in view), "the bare on-disk requestId is not shown");
+  const onDisk = JSON.parse(readFileSync(join(dataDir, "drafts", `${d.draftId}.json`), "utf8"));
+  assert.equal(onDisk.requestId, view.sendRequestIdWithValidation, "on-disk contract unchanged");
+  const r = await tools.sendInvoice(d.draftId, d.approvalCode);
+  assert.equal(r.requestId, view.sendRequestId);
+  assert.equal(new URL(calls[0]!.url).searchParams.get("requestId"), view.sendRequestId);
 });

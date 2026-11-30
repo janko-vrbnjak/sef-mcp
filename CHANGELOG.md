@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](http
 
 ### Fixed
 
+- `sef_get_draft` showed the stored `requestId`, which is the with-validation id; the default send (without SEF validation) uses a different, equally deterministic id, so a sent invoice seemed to carry another requestId than its draft. `sef_draft_invoice` and `sef_get_draft` now return `sendRequestId` (default send) and `sef_get_draft` also `sendRequestIdWithValidation`; the bare `requestId` is no longer shown. The on-disk contract and the ids sent to SEF are unchanged (`sendRequestId()` in `tools.ts`, test).
 - Lists by period were incomplete for ranges longer than a month: SEF silently cuts them to about the last month (production, 12.11.2026). `sef_list_invoice_ids` and `sef_list_purchase_invoice_ids` now query one calendar month at a time and merge the ids; the result adds `count` and `windows`. Dates without a time are accepted (whole day). Functional-spec Q11.
 - `sef_get_purchase_invoice` and `sef_get_invoice` returned the whole invoice PDF (`envelopeHeader.DocumentPdf`, ~90 KB) in base64, so clients cut the answer and showed only the status. Base64 values in the envelope header are now replaced by a size note.
 - HTTP 429 (SEF allows 3 requests per second): requests are spaced 400 ms apart; reads are retried after a 429, writes never.
@@ -19,6 +20,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](http
 
 ### Changed
 
+- `sef-fakturisanje` skill and the `mesecna-faktura` prompt: before sending, the invoice number is checked on SEF (all statuses, from the first day of the previous month); a hit other than `Cancelled`/`Storno` stops the send, and a failed check never sends. Hard rule 7.
+- `sef-fakturisanje`: new *Attachments* section — a PDF dropped into the chat is checked (PDF, size, count, electronic signature), reported and recommended on, never blocked (rule 8: attachments are optional and free-form), then placed only into the attachments folder when the session can write there.
+- `sef-podesavanje`: new step *Folder for attachments* — standard visible folder `~/SEF-fakture/prilozi`, connected once to the session so later attachments can just be dropped into the chat.
 - `sef_get_invoice` also returns `summary` (number, buyer, datum prometa, totals, VAT) from `sales-invoice/xml`; `includeSummary=false` restores the status-only call. If the XML fails, the status is still returned with a warning.
 - `SefClient`: shared `fetchText`; XML downloads are not truncated (capped at 30 MB) and are sent with `Accept: application/xml, text/xml, */*`.
 

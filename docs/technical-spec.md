@@ -82,8 +82,8 @@ Schema changes bump `version` and ship a migration note in CHANGELOG.
 | `sef_list_customers`             | —                                                                | customers                                                        | readOnly                                       |
 | `sef_list_vat_exemption_reasons` | —                                                                | SEF list                                                         | readOnly, openWorld                            |
 | `sef_list_unit_measures`         | —                                                                | SEF list of unit codes                                           | readOnly, openWorld                            |
-| `sef_draft_invoice`              | see `DraftInvoiceInput`                                          | draftId, approvalCode, totals, warnings, xmlFile                 | local write only                               |
-| `sef_get_draft`                  | draftId, includeXml?                                             | draft (+xml)                                                     | readOnly                                       |
+| `sef_draft_invoice`              | see `DraftInvoiceInput`                                          | draftId, approvalCode, totals, sendRequestId, warnings, xmlFile  | local write only                               |
+| `sef_get_draft`                  | draftId, includeXml?                                             | draft + sendRequestId(WithValidation) (+xml)                     | readOnly                                       |
 | `sef_send_invoice`               | draftId, approvalCode(8), executeValidation? (default **false**) | SEF ids, or `alreadySent`                                        | **destructive**, idempotent                    |
 | `sef_get_invoice`                | invoiceId, includeSummary? (default true)                        | SEF status record + `summary` from `sales-invoice/xml`           | readOnly, openWorld                            |
 | `sef_list_invoice_ids`           | status, dateFrom, dateTo                                         | ids                                                              | readOnly, openWorld                            |
@@ -156,7 +156,7 @@ Auth header: `ApiKey`. `sendToCir`: `Yes` / `No` (only documented values). Redir
 | with SEF validation (`executeValidation=true`) | `draft.requestId` = `requestIdFromHash(draft.sha256)`                  |
 | without SEF validation (default since 0.2.1)   | `requestIdFromHash(sha256(draft.sha256 + ":executeValidation=false"))` |
 
-This mapping is an **on-disk contract**: drafts and the audit log survive upgrades, so it must never change between versions (covered by a test). Changing it would let a retry after an upgrade create a second invoice, or replay an old rejection. On top of that, `sendInvoice` refuses to upload a draft the audit log already records as sent successfully in the same environment. A rejected draft keeps its requestId per mode: resending it in the same mode replays the rejection, so fix the cause and create a new draft.
+This mapping is an **on-disk contract**: drafts and the audit log survive upgrades, so it must never change between versions (covered by a test). Changing it would let a retry after an upgrade create a second invoice, or replay an old rejection. On top of that, `sendInvoice` refuses to upload a draft the audit log already records as sent successfully in the same environment. `sef_draft_invoice` and `sef_get_draft` show `sendRequestId` (default send) and `sef_get_draft` also `sendRequestIdWithValidation`; the bare on-disk `requestId` is not shown, because it is the with-validation id and made the default send look like it used a different one. A rejected draft keeps its requestId per mode: resending it in the same mode replays the rejection, so fix the cause and create a new draft.
 
 ## 6. UBL mapping (SRB-CIUS)
 

@@ -1,6 +1,6 @@
 ---
 name: sef-fakturisanje
-description: Drafts, sends and manages Serbian SEF e-invoices with the sef-mcp tools, always with the user's explicit approval before anything reaches SEF. Use when the user says "napravi fakturu", "fakturiši", "mesečna faktura", "pošalji fakturu na SEF", "e-faktura za", "status fakture", "da li je kupac prihvatio", "otkaži fakturu", "storniraj fakturu", "issue an invoice on SEF", or shares a timesheet/specification to invoice.
+description: Drafts, sends and manages Serbian SEF e-invoices with the sef-mcp tools, always with the user's explicit approval before anything reaches SEF. Use when the user says "napravi fakturu", "fakturiši", "mesečna faktura", "pošalji fakturu na SEF", "e-faktura za", "status fakture", "da li je kupac prihvatio", "otkaži fakturu", "storniraj fakturu", "issue an invoice on SEF", or shares a timesheet/specification to invoice or drops a PDF into the chat to attach to an invoice.
 ---
 
 # SEF fakturisanje (daily invoicing)
@@ -14,7 +14,9 @@ Speak Serbian (Latin script) unless the user writes in another language. Keep an
 3. **Never guess money, dates, PIB or tax treatment.** Ask. If the user gives an amount in EUR, ask for the RSD amount or the NBS middle rate on the issue date; if you look the rate up, show the source and let the user confirm it.
 4. **Never work around a SEF error by changing the tax rule** or other legal content. Explain the error and stop if it is not something the user can fix.
 5. Never ask for or accept the API key in chat; never suggest "always allow" for send, cancel or storno.
-6. Do not resend a draft SEF rejected — the same draft has the same request id and SEF returns the same answer. Fix the cause and create a new draft.
+6. Do not resend a draft SEF rejected. SEF answers a known requestId with its stored answer, and the same draft sent the same way always carries the same requestId (`sendRequestId` in the draft; a send with `executeValidation` uses `sendRequestIdWithValidation`), so it gets the same rejection. Fix the cause and create a new draft.
+7. **Never send an invoice whose number already exists on SEF.** Before asking for approval, run the number check below, in demo and in production alike. Do not rely on SEF to refuse a duplicate. If the check cannot be completed (SEF unreachable, an error), do not send: say so and offer to try again.
+8. **Attachments are optional and free-form.** Check them, report what you found and recommend, but never block a draft or a send because of an attachment check — the user decides.
 
 ## Monthly invoice
 
@@ -27,16 +29,42 @@ Speak Serbian (Latin script) unless the user writes in another language. Keep an
    - **Datum prometa** — for services usually the last day of the service period; always confirm (mandatory on SEF).
    - **Period** (optional) — start/end of the service period.
    - **Stavke** — naziv, količina, jedinica mere, cena u RSD bez PDV-a. From a timesheet or specification, sum hours per service and show the calculation.
-   - **Prilozi** — PDF files from the attachments folder only, at most 2, 1 MB each. If the file is elsewhere, ask the user to put it into that folder.
+   - **Prilozi** (optional) — see *Attachments* below. A PDF the user dropped into the chat is handled there; never ask the user to find a folder if you can put the file there yourself.
    - **Rok plaćanja** — default from the profile; mention it.
-3. Call `sef_draft_invoice`. Present:
+3. **Number check (rule 7).** For the invoice number:
+   - `sef_list_invoice_ids` for each status `Draft`, `New`, `Mistake`, `Sent`, `Approved`, `Rejected`, `Cancelled`, `Storno`, from the first day of the month before the issue date until today; then `sef_get_invoice` for each id and compare `summary.number` with the new number (exact match after trimming spaces).
+   - Treat a draft warning that the number "was already sent successfully" (local audit log) as a hit too.
+   - Found with any status other than `Cancelled` or `Storno` → do not draft or send. Show the existing invoice (status, issue date, amount) and propose another number.
+   - Found only as `Cancelled` or `Storno` → show it and let the user decide; do not guess whether the number may be reused.
+   - Not found → say so in the summary in one line, with the period checked: "Provera broja: VLR-2026-004 ne postoji na SEF-u (01.10.–30.11.2026)."
+4. Call `sef_draft_invoice`. Present:
    - environment banner, kupac (naziv + PIB), broj, datumi, rok
    - stavke as a small table (naziv · količina · jedinica · cena · iznos) and **Ukupno za plaćanje**
    - napomene and prilozi
+   - the number check result (step 3)
    - every `warnings` entry, explained in one plain sentence each
-4. Ask for approval (rule 1). On yes → `sef_send_invoice` with `draftId` and `approvalCode`. On any change → new draft, new approval.
-5. If SEF rejects the upload with `RS-R-005`, the invoice was sent with SEF validation, which SEF says is not in operation yet. Explain that in plain words and suggest sending the same draft again with the default (no `executeValidation`). Never add a VAT date code or change the tax rule to get around it.
-6. After sending: confirm success, give the SEF invoice id, and tell the user they can ask "status fakture" later. If the result has `alreadySent: true`, the draft had been sent before and nothing was uploaded now: tell the user when it was sent, give the SEF id from the result, and offer a status check — never create a copy of the draft to force a second send.
+5. Ask for approval (rule 1). On yes → `sef_send_invoice` with `draftId` and `approvalCode`. On any change → new draft, new approval.
+6. If SEF rejects the upload with `RS-R-005`, the invoice was sent with SEF validation, which SEF says is not in operation yet. Explain that in plain words and suggest sending the same draft again with the default (no `executeValidation`). Never add a VAT date code or change the tax rule to get around it.
+7. After sending: confirm success, give the SEF invoice id, and tell the user they can ask "status fakture" later. If the result has `alreadySent: true`, the draft had been sent before and nothing was uploaded now: tell the user when it was sent, give the SEF id from the result, and offer a status check — never create a copy of the draft to force a second send.
+
+## Attachments (prilozi)
+
+Attachments are optional and may be any PDF (a specification, a timesheet, the invoice PDF from bookkeeping). Signing is the user's choice. You check, recommend and let the user decide (rule 8).
+
+1. **Where the file comes from**
+   - a PDF the user dropped into the chat, or
+   - a file already in the attachments folder (`attachmentsDir` from `sef_check_setup`).
+2. **Checks** — report each in one short line, then continue:
+   - it is a PDF (starts with `%PDF`); the server attaches only PDFs, so offer to continue without it if it is not;
+   - size within the limit (1 MB by default) and at most 2 attachments; if not, suggest a smaller export or continuing without it;
+   - electronic signature: use `pdfsig` if available, otherwise look for `/ByteRange` with `/Sig`. If none: "Prilog nije elektronski potpisan. Ako ga inače potpisujete, potpišite ga i prevucite ponovo; ako ne, nastavljamo ovako." Never treat a missing signature as an error;
+   - a file of the same name already in the folder with different content: ask before replacing it.
+   - Propose a clear name such as `<broj fakture>-specifikacija.pdf`; keep the user's name if they prefer.
+3. **Put the file into the attachments folder** — only into `attachmentsDir`, never anywhere else:
+   - you can write to the user's computer and the folder is connected to this session (for example Cowork with the folder added, through its file-commit tool) → write it there yourself;
+   - you run on the user's computer with a shell (Claude Code, a local session) → copy it there;
+   - otherwise → say in one sentence that this session cannot put files on their computer, give the folder, and offer the one-time fix from **sef-podesavanje** (connect the folder), or let them copy the file themselves.
+4. Pass the file name (relative to the attachments folder) to `sef_draft_invoice`, and in the summary show which file is attached and its size.
 
 ## Status, cancel, storno
 

@@ -6,6 +6,7 @@
 const SAFETY = [
   "Pravila koja se ne krše:",
   "- Nijedna faktura ne ide na SEF bez mog izričitog odobrenja tog nacrta.",
+  "- Nikad ne šalji fakturu čiji broj već postoji na SEF-u; proveri pre slanja.",
   "- Svaki pregled počni oznakom okruženja: DEMO ili PRODUKCIJA.",
   "- Ne pogađaj iznose, datume, PIB ni PDV pravilo; pitaj me.",
   "- Nikad ne traži niti prihvataj API ključ u razgovoru.",
@@ -23,8 +24,10 @@ export function monthlyInvoicePrompt(args: { kupac?: string; period?: string }):
       "1. Pozovi sef_check_setup. Ako firma nije podešena, predloži podešavanje.",
       "2. Iz sef_list_customers izaberi kupca; ako ne postoji, ponudi da ga dodaš.",
       "3. Pitaj samo ono što nedostaje: broj fakture, datum izdavanja, datum prometa, stavke (naziv, količina, jedinica, cena u RSD bez PDV-a), priloge.",
-      "4. Pozovi sef_draft_invoice i pokaži mi pregled: okruženje, kupac, broj, datumi, stavke, ukupno, upozorenja.",
-      "5. Pitaj „Da pošaljem ovu fakturu na SEF?“ i tek na moje „da“ pozovi sef_send_invoice sa draftId i approvalCode.",
+      "4. Proveri da broj fakture već ne postoji na SEF-u: sef_list_invoice_ids za sve statuse od prvog dana prethodnog meseca do danas, pa sef_get_invoice za svaki id i uporedi broj. Ako postoji (osim otkazane ili stornirane), ne šalji i predloži drugi broj. Ako provera ne uspe, ne šalji.",
+      "5. Prilozi su opcioni: proveri PDF, veličinu i potpis, reci mi šta si našao i predloži, ali ne blokiraj; odluka je moja.",
+      "6. Pozovi sef_draft_invoice i pokaži mi pregled: okruženje, kupac, broj, datumi, stavke, ukupno, rezultat provere broja, prilozi, upozorenja.",
+      "7. Pitaj „Da pošaljem ovu fakturu na SEF?“ i tek na moje „da“ pozovi sef_send_invoice sa draftId i approvalCode.",
     ].join("\n"),
     SAFETY
   );
