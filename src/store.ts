@@ -119,6 +119,30 @@ export class Store {
     return found;
   }
 
+  /**
+   * The successful send in this environment whose SEF answer carries this SalesInvoiceId (latest wins). Lets
+   * sef_get_invoice name an invoice sef-mcp itself sent while SEF has no UBL for it yet (status Sending, Q13/Q14).
+   */
+  sentBySalesInvoiceId(env: string, salesInvoiceId: number): { invoiceNumber?: string; draftId?: string; sentAt: string } | undefined {
+    if (!existsSync(this.auditFile)) return undefined;
+    let found: { invoiceNumber?: string; draftId?: string; sentAt: string } | undefined;
+    for (const line of readFileSync(this.auditFile, "utf8").split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        const r = JSON.parse(line) as {
+          action?: string; ok?: boolean; env?: string; ts: string; invoiceNumber?: string; draftId?: string;
+          result?: { SalesInvoiceId?: unknown };
+        };
+        if (r.action === "send" && r.ok && r.env === env && Number(r.result?.SalesInvoiceId) === salesInvoiceId) {
+          found = { invoiceNumber: r.invoiceNumber, draftId: r.draftId, sentAt: r.ts };
+        }
+      } catch {
+        /* skip a broken line */
+      }
+    }
+    return found;
+  }
+
   /** Invoice numbers already sent successfully in this environment (from the audit log). */
   sentNumbers(env: string): Set<string> {
     const out = new Set<string>();

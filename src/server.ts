@@ -183,7 +183,9 @@ export async function startServer(tools: SefTools): Promise<void> {
       title: "Get sales invoice from SEF",
       description:
         "Returns a sales invoice's SEF status record by SEF invoiceId, plus `summary` read from its UBL " +
-        "(sales-invoice/xml): number, buyer, datum prometa, totals and VAT. Pass includeSummary=false for the status only.",
+        "(sales-invoice/xml): number, buyer, datum prometa, totals and VAT. Pass includeSummary=false for the status only. " +
+        "If SEF has no UBL yet (status Sending, which on production can last hours) and sef-mcp sent the invoice itself, " +
+        "`localAudit` gives its number from the local audit log.",
       inputSchema: {
         invoiceId: z.number().int().positive(),
         includeSummary: z.boolean().optional().describe("Default true: also download the UBL and summarise it."),

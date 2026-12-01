@@ -4,6 +4,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](http
 
 ## [Unreleased]
 
+## [0.5.4] — 2026-12-01
+
+### Changed
+
+- Status `Sending` on production lasted 7 h for the first real invoice (VLR-2026-004: 30.11.2026 14:56 → 22:00 UTC), against seconds on demo. The number check no longer waits for such an invoice: it uses the local audit log, else asks the user. `UBLFileNotFound` explanation, statuses resource, `references/statusi.md` and the skill's after-send step say so. Functional-spec Q13 amended, Q14 opened.
+
+### Added
+
+- `sef_get_invoice`: when SEF has no UBL yet and sef-mcp sent the invoice itself, `localAudit` (`invoiceNumber`, `draftId`, `sentAt`) gives its number from the audit log, matched on the `SalesInvoiceId` of SEF's send answer. Test.
+
 ## [0.5.3] — 2026-11-30
 
 ### Changed

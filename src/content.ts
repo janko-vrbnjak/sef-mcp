@@ -68,7 +68,7 @@ export function statusesMarkdown(): string {
     "",
     "Pretraga po periodu (`sef_list_invoice_ids`): za New, Draft i Mistake period se računa po datumu kreiranja, za ostale po datumu slanja (SEF 3.15.0). Zato se faktura sa portala koja je otkazana pre slanja ne pojavljuje u spisku otkazanih.",
     "",
-    "Odmah posle slanja faktura nekoliko sekundi ima status „Sending” (Slanje u toku), a zatim „Sent”; dok traje „Sending”, SEF još nema UBL (`UBLFileNotFound`).",
+    "Posle slanja faktura ima status „Sending” (Slanje u toku), a zatim „Sent”: na demo okruženju nekoliko sekundi, na produkciji i više sati (VLR-2026-004: 15:56 → 23:00, 30.11.2026). Dok traje „Sending”, SEF još nema UBL (`UBLFileNotFound`).",
     "",
     "## Ulazne fakture (samo čitanje)",
     "",

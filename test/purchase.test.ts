@@ -342,3 +342,23 @@ test("requests are spaced under SEF's limit of 3 per second", async () => {
   // Each later call is pushed to its own 400 ms slot (default minIntervalMs).
   waits.forEach((ms, i) => assert.ok(ms > 400 * (i + 1) - 100 && ms <= 400 * (i + 1), `wait ${i}: ${ms}`));
 });
+
+test("sef_get_invoice names an invoice sef-mcp sent itself while SEF has no UBL yet (Sending)", async () => {
+  const s = setup({
+    "/api/publicApi/sales-invoice/ubl": json({ InvoiceId: 7, SalesInvoiceId: 45, PurchaseInvoiceId: 7 }),
+    "/api/publicApi/sales-invoice": json({ InvoiceId: 45, Status: "Sending" }),
+    "/api/publicApi/sales-invoice/xml": () =>
+      new Response(JSON.stringify({ Message: "Not found UBL file for invoice Id 45", ErrorCode: "UBLFileNotFound" }), { status: 400 }),
+  });
+  const d = s.tools.draftInvoice({
+    customer: "kupac-a", number: "PR-2026-045", issueDate: "2026-11-02",
+    lines: [{ name: "Konsultacije", quantity: "1", unitPrice: "100.00", unitCode: "HUR" }],
+  });
+  await s.tools.sendInvoice(d.draftId, d.approvalCode);
+  const r = (await s.tools.getInvoice(45)) as Record<string, unknown> & { localAudit?: { invoiceNumber?: string } };
+  assert.equal(r.Status, "Sending");
+  assert.equal(r.summary, null);
+  assert.equal(r.localAudit?.invoiceNumber, "PR-2026-045");
+  const other = (await s.tools.getInvoice(46)) as Record<string, unknown>;
+  assert.ok(!("localAudit" in other));
+});

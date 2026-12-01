@@ -423,9 +423,16 @@ export class SefTools {
     };
   }
 
-  getInvoice(invoiceId: number, includeSummary = true) {
+  async getInvoice(invoiceId: number, includeSummary = true) {
     const c = this.sef();
-    return this.withSummary(c.getSalesInvoice(invoiceId), () => c.salesInvoiceXml(invoiceId), includeSummary);
+    const out = await this.withSummary(c.getSalesInvoice(invoiceId), () => c.salesInvoiceXml(invoiceId), includeSummary);
+    // Without a UBL (e.g. status Sending, which on production can last hours) the number is still known locally
+    // when sef-mcp sent the invoice itself.
+    if (includeSummary && (out as { summary?: unknown }).summary === null) {
+      const local = this.store.sentBySalesInvoiceId(this.cfg.env, invoiceId);
+      if (local) return { ...out, localAudit: local };
+    }
+    return out;
   }
 
   /**
