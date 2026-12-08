@@ -20,7 +20,7 @@ Stanje: 01.12.2026, izdanje 0.5.4.
 
 | Verzija | Cilj | Uslov za završetak |
 |---|---|---|
-| **0.5.x** | Provera u stvarnoj upotrebi | ⏳ Prva prava faktura u produkciji preko konektora (VLR-2026-004 poslata 30.11.2026 u 15:56, SEF je dostavio kupcu u 23:00 — status „Poslata”; čeka prihvatanje kupca; vreme od zahteva do slanja nije izmereno); ⏳ povratne informacije 2–3 korisnika van projekta, cilj samostalno podešavanje za < 30 min; ⏳ ispravljene najveće prepreke iz tih povratnih informacija; ✅ Q8 i Q9 zatvorena |
+| **0.5.x** | Provera u stvarnoj upotrebi | ⏳ Prva prava faktura u produkciji preko konektora (VLR-2026-004 poslata 30.11.2026 u 15:56, SEF je dostavio kupcu u 23:00; kupac je prihvatio na SEF-u 07.12.2026 u 22:42 (status „Prihvaćena”); vreme od zahteva do slanja nije izmereno); ⏳ povratne informacije 2–3 korisnika van projekta, cilj samostalno podešavanje za < 30 min; ⏳ ispravljene najveće prepreke iz tih povratnih informacija; ✅ Q8 i Q9 zatvorena |
 | **0.5** | Ulazne fakture — čitanje (izdvojeno iz „kasnije”) | ✅ izdato u 0.5.0: `sef_list_purchase_invoice_ids`, `sef_get_purchase_invoice`, `sef_get_purchase_invoice_xml`; `sef_get_invoice` dobija broj i iznos iz `sales-invoice/xml`; ✅ Q10 zatvoreno (demo, 30.11.2026) |
 | **0.6** | Svakodnevna upotreba | Predlog sledećeg broja fakture; knjižno odobrenje (381); `RateProvider` za srednji kurs NBS (napomena na fakturi) |
 | **0.7** | Knjigovođe | Više firmi u jednoj instalaciji (profil + ključ po firmi, izbor firme u razgovoru) |
